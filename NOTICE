@@ -1,0 +1,16 @@
+RV-8CRL motion: analytic IK and planning benchmark
+Copyright 2026 Dhruv Asarawala
+
+This repository contains, or is derived from, third-party work:
+
+* Mitsubishi Electric Corporation — melfa_ros2_driver (Apache License 2.0).
+  The RV-8CRL kinematic description (link frames, joint limits, meshes) and
+  the ros2_control / controller configuration in rv8crl_description and
+  rv8crl_moveit_config were derived from it. Mesh provenance and licence: see
+  docs/limitations.md.
+
+* PickNik Robotics — ros2_robotiq_gripper (BSD 3-Clause), used unmodified as an
+  external dependency pinned in rv8crl.repos (commit 630ed383). Not vendored.
+
+* MoveIt Setup Assistant — generated configuration files in rv8crl_moveit_config
+  (planner parameter defaults), subsequently edited.

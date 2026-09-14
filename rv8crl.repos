@@ -1,0 +1,6 @@
+repositories:
+  ros2_robotiq_gripper:
+    type: git
+    url: https://github.com/PickNikRobotics/ros2_robotiq_gripper.git
+    # Pinned: the commit the original vendored copy was taken from.
+    version: 630ed383916e347701dad750f28e362ca7849228
