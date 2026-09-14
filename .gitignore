@@ -1,0 +1,13 @@
+# colcon
+build/
+install/
+log/
+# python
+__pycache__/
+*.pyc
+# editor
+.vscode/
+# external deps imported by vcs (see rv8crl.repos)
+external/
+# raw benchmark output (summaries are committed)
+results/**/raw/

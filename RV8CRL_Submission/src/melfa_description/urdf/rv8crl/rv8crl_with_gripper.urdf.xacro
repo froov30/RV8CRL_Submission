@@ -1,0 +1,76 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rv8crl_with_gripper">
+
+  <!-- ── Arguments ─────────────────────────────────────────────── -->
+  <xacro:arg name="use_sim"                default="false"/>
+  <xacro:arg name="use_fake_hardware"      default="true"/>
+  <xacro:arg name="prefix"                 default=""/>
+  <xacro:arg name="robot_ip"               default="192.168.0.20"/>
+  <xacro:arg name="robot_port"             default="10000"/>
+  <xacro:arg name="controller_config"      default="custom_io_params.yaml"/>
+  <xacro:arg name="controller_type"        default="D"/>
+  <xacro:arg name="scara"                  default="0"/>
+  <xacro:arg name="is_j7"                  default="0"/>
+  <xacro:arg name="j7_linear"              default="0"/>
+  <xacro:arg name="is_j8"                  default="0"/>
+  <xacro:arg name="j8_linear"              default="0"/>
+  <xacro:arg name="packet_lost_log"        default="1"/>
+  <xacro:arg name="gripper_prefix"         default="gripper_"/>
+  <xacro:arg name="gripper_com_port"       default="/dev/ttyUSB0"/>
+
+  <!-- ── Include RV-8CRL macros ────────────────────────────────── -->
+  <xacro:include
+    filename="$(find melfa_description)/urdf/rv8crl/rv8crl_macro.xacro"/>
+  <xacro:include
+    filename="$(find melfa_description)/ros2_control/rv8crl.hardware.xacro"/>
+
+  <!-- ── Include Robotiq 2F-85 macro ──────────────────────────── -->
+  <xacro:include
+    filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
+
+  <!-- ── World link ────────────────────────────────────────────── -->
+  <link name="$(arg prefix)world"/>
+
+  <!-- ── Instantiate RV-8CRL ───────────────────────────────────── -->
+  <xacro:rv8crl
+    parent="$(arg prefix)world"
+    prefix="$(arg prefix)">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:rv8crl>
+
+  <!-- ── RV-8CRL hardware interface ───────────────────────────── -->
+  <xacro:rv8crl_hardware
+    name="rv8crl"
+    prefix="$(arg prefix)"
+    robot_ip="$(arg robot_ip)"
+    robot_port="$(arg robot_port)"
+    scara="$(arg scara)"
+    is_j7="$(arg is_j7)"
+    j7_linear="$(arg j7_linear)"
+    is_j8="$(arg is_j8)"
+    j8_linear="$(arg j8_linear)"
+    initial_positions_file="$(find melfa_description)/config/initial_positions_rv.yaml"
+    controller_config="$(find melfa_description)/config/$(arg controller_config)"
+    use_sim="$(arg use_sim)"
+    use_fake_hardware="$(arg use_fake_hardware)"
+    controller_type="$(arg controller_type)"
+    packet_lost_log="$(arg packet_lost_log)"
+  />
+
+  <!-- ── Attach Robotiq 2F-85 to rv8crl_hand_flange ───────────── -->
+  <!--
+    CRITICAL: include_ros2_control="false" — we manage the gripper
+    joint inside rv8crl.hardware.xacro to avoid dual ros2_control
+    instances which cause joint_state_broadcaster conflicts
+  -->
+  <xacro:robotiq_gripper
+    name="RobotiqGripperHardwareInterface"
+    prefix="$(arg gripper_prefix)"
+    parent="$(arg prefix)rv8crl_hand_flange"
+    use_fake_hardware="$(arg use_fake_hardware)"
+    com_port="$(arg gripper_com_port)"
+    include_ros2_control="false">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:robotiq_gripper>
+
+</robot>

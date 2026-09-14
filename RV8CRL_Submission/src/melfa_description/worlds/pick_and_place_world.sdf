@@ -1,0 +1,182 @@
+<?xml version="1.0" ?>
+<!--
+  pick_and_place_world.sdf
+  ------------------------
+  Ignition Gazebo world for RV-8CRL pick-and-place demonstration.
+
+  Contents:
+    - Ground plane
+    - Directional sunlight
+    - A table positioned so the robot can reach across it
+    - A red pick object (box) centred at (0.50, 0.00, 0.76)
+      which matches PICK_POSE in pick_and_place.py after adding
+      the table-top height (0.66 m table + 0.05 m half-box = 0.71 m
+      above ground; robot base is at z=0 so pick z=0.10 is relative
+      to rv8crl_base which sits at world z=0)
+
+  Coordinate frame: world (matches ROS fixed frame "world")
+  Robot base is fixed at world origin via the URDF world joint.
+-->
+<sdf version="1.9">
+  <world name="pick_and_place_world">
+
+    <!-- ── Physics ───────────────────────────────────────────────── -->
+    <physics name="default_physics" default="0" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <!-- ── Plugins ───────────────────────────────────────────────── -->
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-contact-system"
+            name="gz::sim::systems::Contact"/>
+
+    <!-- ── Sunlight ──────────────────────────────────────────────── -->
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- ── Ground plane ─────────────────────────────────────────── -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <surface>
+            <friction>
+              <ode><mu>100</mu><mu2>50</mu2></ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>20 20</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.4 0.4 0.4 1</ambient>
+            <diffuse>0.4 0.4 0.4 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ── Work table ────────────────────────────────────────────── -->
+    <!--
+      The robot base sits at world z=0.
+      rv8crl_base origin is at world z=0.
+      We place the table top surface at z=0.00 (flush with the base).
+      The table is 0.70 m tall, so table model centre z = -0.35.
+      Table top face = 0.00 m (world z).
+    -->
+    <model name="work_table">
+      <static>true</static>
+      <pose>0.50 0 -0.35 0 0 0</pose>
+      <link name="table_top">
+        <collision name="collision">
+          <pose>0 0 0 0 0 0</pose>
+          <geometry>
+            <box><size>0.80 0.80 0.70</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <pose>0 0 0 0 0 0</pose>
+          <geometry>
+            <box><size>0.80 0.80 0.70</size></box>
+          </geometry>
+          <material>
+            <ambient>0.55 0.35 0.15 1</ambient>
+            <diffuse>0.55 0.35 0.15 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ── Place table ───────────────────────────────────────────── -->
+    <model name="place_table">
+      <static>true</static>
+      <pose>0.40 0.30 -0.35 0 0 0</pose>
+      <link name="table_top">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.40 0.40 0.70</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.40 0.40 0.70</size></box>
+          </geometry>
+          <material>
+            <ambient>0.35 0.25 0.10 1</ambient>
+            <diffuse>0.35 0.25 0.10 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ── Pick object (red box) ─────────────────────────────────── -->
+    <!--
+      Box dimensions: 0.06 x 0.06 x 0.10 m (matches OBJECT_SIZE in script)
+      Centre z = table_top_z + half_box_height = 0.00 + 0.05 = 0.05
+      → But PICK_POSE.z = 0.10 (gripper descends to z=0.10 above rv8crl_base).
+        The gripper closes at the object mid-height, so box centre is at z=0.05.
+    -->
+    <model name="pick_object">
+      <static>false</static>
+      <pose>0.50 0.00 0.05 0 0 0</pose>
+      <link name="box_link">
+        <inertial>
+          <mass>0.2</mass>
+          <inertia>
+            <ixx>0.000203</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.000203</iyy><iyz>0</iyz>
+            <izz>0.000120</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.06 0.06 0.10</size></box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode><mu>0.9</mu><mu2>0.9</mu2></ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.06 0.06 0.10</size></box>
+          </geometry>
+          <material>
+            <ambient>0.9 0.1 0.1 1</ambient>
+            <diffuse>0.9 0.1 0.1 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
