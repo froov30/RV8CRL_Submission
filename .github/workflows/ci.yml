@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    container:
+      image: ros:humble-ros-base@sha256:1813d3c85d7f96ff7d3012d865204583255740182db5d0065f8f8cd029a83138
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tooling
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-pip python3-vcstool python3-colcon-common-extensions git
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          pip3 install -r requirements.txt
+
+      - name: Dependencies
+        run: |
+          ./scripts/bootstrap.sh
+          rosdep update --rosdistro humble
+          rosdep install -y --rosdistro humble --from-paths . --ignore-src
+
+      - name: Build
+        run: |
+          source /opt/ros/humble/setup.bash
+          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+
+      - name: Unit tests
+        run: |
+          source /opt/ros/humble/setup.bash
+          colcon test --event-handlers console_direct+
+          colcon test-result --verbose

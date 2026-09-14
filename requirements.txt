@@ -1,0 +1,4 @@
+# Python packages not available as ROS/apt keys at the versions used.
+trimesh==4.4.9
+# Only needed to regenerate collision meshes (tools/make_collision_meshes.py).
+coacd==1.0.5
