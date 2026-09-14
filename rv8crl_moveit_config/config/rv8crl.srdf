@@ -3,7 +3,7 @@
 
   <!-- GROUP 1: arm -->
   <group name="arm">
-    <chain base_link="rv8crl_base" tip_link="rv8crl_hand_flange"/>
+    <chain base_link="rv8crl_base" tip_link="rv8crl_tcp"/>
   </group>
 
   <!-- GROUP 2: gripper — only left knuckle (single actuated joint) -->
@@ -14,7 +14,7 @@
   <!-- END EFFECTOR -->
   <end_effector
     name="gripper_eef"
-    parent_link="rv8crl_hand_flange"
+    parent_link="rv8crl_tcp"
     group="gripper"
     parent_group="arm"/>
 

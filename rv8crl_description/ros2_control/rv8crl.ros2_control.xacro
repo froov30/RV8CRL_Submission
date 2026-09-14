@@ -16,6 +16,17 @@
     </joint>
   </xacro:macro>
 
+  <!-- Passive gripper joint driven by GenericSystem's mimic support. Signs must
+       match the <mimic> tags in robotiq_2f_85_macro.urdf.xacro (checked by test_model.py). -->
+  <xacro:macro name="rv8crl_ros2_control_mimic" params="name leader multiplier">
+    <joint name="${name}">
+      <param name="mimic">${leader}</param>
+      <param name="multiplier">${multiplier}</param>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
   <xacro:macro name="rv8crl_ros2_control" params="name prefix gripper_prefix initial_positions_file">
     <xacro:property name="q0" value="${xacro.load_yaml(initial_positions_file)['initial_positions']}"/>
     <ros2_control name="${name}" type="system">
@@ -30,6 +41,12 @@
       <xacro:rv8crl_ros2_control_joint name="${prefix}rv8crl_joint_6" initial="${q0['rv8crl_joint_6']}"/>
       <!-- Robotiq 2F-85: the single actuated joint. -->
       <xacro:rv8crl_ros2_control_joint name="${gripper_prefix}robotiq_85_left_knuckle_joint" initial="0.0"/>
+      <xacro:property name="leader" value="${gripper_prefix}robotiq_85_left_knuckle_joint"/>
+      <xacro:rv8crl_ros2_control_mimic name="${gripper_prefix}robotiq_85_right_knuckle_joint" leader="${leader}" multiplier="-1"/>
+      <xacro:rv8crl_ros2_control_mimic name="${gripper_prefix}robotiq_85_left_inner_knuckle_joint" leader="${leader}" multiplier="1"/>
+      <xacro:rv8crl_ros2_control_mimic name="${gripper_prefix}robotiq_85_right_inner_knuckle_joint" leader="${leader}" multiplier="-1"/>
+      <xacro:rv8crl_ros2_control_mimic name="${gripper_prefix}robotiq_85_left_finger_tip_joint" leader="${leader}" multiplier="-1"/>
+      <xacro:rv8crl_ros2_control_mimic name="${gripper_prefix}robotiq_85_right_finger_tip_joint" leader="${leader}" multiplier="1"/>
     </ros2_control>
   </xacro:macro>
 

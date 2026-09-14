@@ -28,7 +28,6 @@ def _nodes(context):
         Node(package="controller_manager", executable="ros2_control_node",
              parameters=[config.robot_description, controllers], output="screen"),
         *spawners,
-        Node(package="rv8crl_description", executable="mimic_joint_publisher.py"),
         Node(package="moveit_ros_move_group", executable="move_group", output="screen",
              parameters=[config.to_dict()]),
         Node(package="rviz2", executable="rviz2",

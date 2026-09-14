@@ -13,7 +13,23 @@
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+  <!-- Emit one <collision> per generated part (recursive: xacro has no loops). -->
+  <xacro:macro name="rv8crl_collisions" params="parts">
+    <xacro:if value="${parts}">
+      <collision>
+        <geometry>
+          <mesh filename="package://rv8crl_description/meshes/collision/${parts[0]}"/>
+        </geometry>
+      </collision>
+      <xacro:rv8crl_collisions parts="${parts[1:]}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <!-- Visual: CAD mesh. Collision: convex parts from tools/make_collision_meshes.py.
+       Inertial: tools/mesh_inertia.py (uniform density, 41 kg datasheet total). -->
   <xacro:macro name="rv8crl_link" params="prefix name">
+    <xacro:property name="inertial" value="${xacro.load_yaml('$(find rv8crl_description)/config/inertials.yaml')['links'][name]}"/>
+    <xacro:property name="collision_parts" value="${xacro.load_yaml('$(find rv8crl_description)/config/collision_meshes.yaml')[name]}"/>
     <link name="${prefix}rv8crl_${name}">
       <visual>
         <geometry>
@@ -21,15 +37,12 @@
         </geometry>
         <material name="rv8crl_white"/>
       </visual>
-      <collision>
-        <geometry>
-          <mesh filename="package://rv8crl_description/meshes/visual/${name}.stl"/>
-        </geometry>
-      </collision>
-      <!-- Placeholder inertia carried over from upstream; replaced in WP-2. -->
+      <xacro:rv8crl_collisions parts="${collision_parts}"/>
       <inertial>
-        <mass value="0.2"/>
-        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+        <origin xyz="${inertial['com'][0]} ${inertial['com'][1]} ${inertial['com'][2]}" rpy="0 0 0"/>
+        <mass value="${inertial['mass']}"/>
+        <inertia ixx="${inertial['ixx']}" ixy="${inertial['ixy']}" ixz="${inertial['ixz']}"
+                 iyy="${inertial['iyy']}" iyz="${inertial['iyz']}" izz="${inertial['izz']}"/>
       </inertial>
     </link>
   </xacro:macro>

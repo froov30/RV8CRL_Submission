@@ -24,6 +24,15 @@
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </xacro:robotiq_gripper>
 
+  <!-- Tool centre point: midpoint between the 2F-85 finger pads (gripper open),
+       measured from the Robotiq fingertip collision meshes by tools/measure_tcp.py. -->
+  <joint name="rv8crl_tcp_joint" type="fixed">
+    <parent link="rv8crl_hand_flange"/>
+    <child link="rv8crl_tcp"/>
+    <origin xyz="0.0 -0.0004 0.1208" rpy="0 0 0"/>
+  </joint>
+  <link name="rv8crl_tcp"/>
+
   <xacro:rv8crl_ros2_control
     name="rv8crl"
     prefix=""
