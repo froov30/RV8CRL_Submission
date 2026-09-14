@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+  Single ros2_control system for arm + gripper, simulated with
+  mock_components/GenericSystem (the only hardware this repository targets).
+  One system avoids two joint_state_broadcasters fighting over /joint_states.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="rv8crl_ros2_control_joint" params="name initial">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${initial}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="rv8crl_ros2_control" params="name prefix gripper_prefix initial_positions_file">
+    <xacro:property name="q0" value="${xacro.load_yaml(initial_positions_file)['initial_positions']}"/>
+    <ros2_control name="${name}" type="system">
+      <hardware>
+        <plugin>mock_components/GenericSystem</plugin>
+      </hardware>
+      <xacro:rv8crl_ros2_control_joint name="${prefix}rv8crl_joint_1" initial="${q0['rv8crl_joint_1']}"/>
+      <xacro:rv8crl_ros2_control_joint name="${prefix}rv8crl_joint_2" initial="${q0['rv8crl_joint_2']}"/>
+      <xacro:rv8crl_ros2_control_joint name="${prefix}rv8crl_joint_3" initial="${q0['rv8crl_joint_3']}"/>
+      <xacro:rv8crl_ros2_control_joint name="${prefix}rv8crl_joint_4" initial="${q0['rv8crl_joint_4']}"/>
+      <xacro:rv8crl_ros2_control_joint name="${prefix}rv8crl_joint_5" initial="${q0['rv8crl_joint_5']}"/>
+      <xacro:rv8crl_ros2_control_joint name="${prefix}rv8crl_joint_6" initial="${q0['rv8crl_joint_6']}"/>
+      <!-- Robotiq 2F-85: the single actuated joint. -->
+      <xacro:rv8crl_ros2_control_joint name="${gripper_prefix}robotiq_85_left_knuckle_joint" initial="0.0"/>
+    </ros2_control>
+  </xacro:macro>
+
+</robot>

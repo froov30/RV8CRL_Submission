@@ -36,3 +36,20 @@ Each launch path was started headless (`QT_QPA_PLATFORM=offscreen`, isolated
   (`hardware.xacro` adds the joint whenever `use_fake_hardware` is true).
 
 M13 baseline (original `pick_and_place.py`, seed-less, 1 run): **0/1**.
+
+## Root cause of the demo loading the wrong model
+
+`moveit_configs_utils.launches.generate_demo_launch` (Humble,
+`/opt/ros/humble/lib/python3.10/site-packages/moveit_configs_utils/launches.py:304-318`)
+does not use the `MoveItConfigs` object it is given for robot_state_publisher or
+move_group: it includes the package's own `launch/rsp.launch.py` and
+`launch/move_group.launch.py`. Those Setup Assistant stubs call
+`MoveItConfigsBuilder(...).to_moveit_configs()` with no overrides, which reads
+`.setup_assistant` and loads the static arm-only `rv8crl.urdf`. The explicit gripper
+URDF in the original `demo.launch.py` only reached `ros2_control_node`.
+
+## After WP-1 (commit introducing `rv8crl_moveit_config/launch/demo.launch.py`)
+
+| Path | Controllers active | `/joint_states` | Original `pick_and_place.py` |
+|---|---|---|---|
+| `ros2 launch rv8crl_moveit_config demo.launch.py use_rviz:=false` | `joint_state_broadcaster`, `rv8crl_controller`, `robotiq_gripper_controller` | 7 joints (+ mimic publisher) | Steps 0–3 succeed (home, gripper open, approach); **step [4/9] grasp fails** after the 10 s planning budget: OMPL `RRTConnect: Unable to sample any valid states for goal tree` ×4 — the goal places the flange inside the collision box, as predicted by audit finding L4. Exit status still 0 (L7). |

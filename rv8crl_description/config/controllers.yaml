@@ -1,0 +1,29 @@
+controller_manager:
+  ros__parameters:
+    # Mock hardware; not tied to the CR800 controller cycle.
+    update_rate: 250
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    rv8crl_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    robotiq_gripper_controller:
+      type: position_controllers/GripperActionController
+
+rv8crl_controller:
+  ros__parameters:
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    joints:
+      - rv8crl_joint_1
+      - rv8crl_joint_2
+      - rv8crl_joint_3
+      - rv8crl_joint_4
+      - rv8crl_joint_5
+      - rv8crl_joint_6
+
+robotiq_gripper_controller:
+  ros__parameters:
+    joint: gripper_robotiq_85_left_knuckle_joint

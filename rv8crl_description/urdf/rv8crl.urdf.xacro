@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- RV-8CRL + Robotiq 2F-85 on mock ros2_control hardware. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rv8crl">
+
+  <xacro:arg name="initial_positions_file"
+             default="$(find rv8crl_description)/config/initial_positions.yaml"/>
+
+  <xacro:include filename="$(find rv8crl_description)/urdf/rv8crl_macro.xacro"/>
+  <xacro:include filename="$(find rv8crl_description)/ros2_control/rv8crl.ros2_control.xacro"/>
+  <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
+
+  <link name="world"/>
+
+  <xacro:rv8crl parent="world" prefix=""/>
+
+  <!-- The gripper's ros2_control block is suppressed; its actuated joint lives
+       in the single system below. -->
+  <xacro:robotiq_gripper
+    name="RobotiqGripperHardwareInterface"
+    prefix="gripper_"
+    parent="rv8crl_hand_flange"
+    use_fake_hardware="true"
+    include_ros2_control="false">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:robotiq_gripper>
+
+  <xacro:rv8crl_ros2_control
+    name="rv8crl"
+    prefix=""
+    gripper_prefix="gripper_"
+    initial_positions_file="$(arg initial_positions_file)"/>
+
+</robot>

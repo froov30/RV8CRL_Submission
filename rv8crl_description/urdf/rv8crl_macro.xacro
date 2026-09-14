@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<!--
+  Mitsubishi RV-8CRL kinematic description.
+
+  Joint frames, axes and limits are taken from Mitsubishi Electric's
+  melfa_ros2_driver description (Apache-2.0, see NOTICE). All joint frames are
+  axis-aligned with the base (rpy = 0), which is what makes the closed-form
+  IK in rv8crl_analytic_ik possible:
+    J1 (z) and J2 (y) intersect at z = 0.39
+    J2 || J3 (y), a2 = 0.45, elbow offset a3 = 0.10 (along -x)
+    J4 (z), J5 (y), J6 (z) intersect at the wrist centre, d4 = 0.47
+    flange at d6 = 0.085 along J6
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="rv8crl_link" params="prefix name">
+    <link name="${prefix}rv8crl_${name}">
+      <visual>
+        <geometry>
+          <mesh filename="package://rv8crl_description/meshes/visual/${name}.stl"/>
+        </geometry>
+        <material name="rv8crl_white"/>
+      </visual>
+      <collision>
+        <geometry>
+          <mesh filename="package://rv8crl_description/meshes/visual/${name}.stl"/>
+        </geometry>
+      </collision>
+      <!-- Placeholder inertia carried over from upstream; replaced in WP-2. -->
+      <inertial>
+        <mass value="0.2"/>
+        <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+
+  <!-- effort is not published by Mitsubishi and is unused by mock hardware and MoveIt. -->
+  <xacro:macro name="rv8crl_joint" params="prefix name parent child xyz axis lower upper velocity">
+    <joint name="${prefix}rv8crl_${name}" type="revolute">
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+      <parent link="${prefix}rv8crl_${parent}"/>
+      <child link="${prefix}rv8crl_${child}"/>
+      <axis xyz="${axis}"/>
+      <limit effort="50" lower="${lower}" upper="${upper}" velocity="${velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="rv8crl" params="parent prefix:=''">
+    <material name="rv8crl_white">
+      <color rgba="1.0 1.0 1.0 1.0"/>
+    </material>
+
+    <joint name="${prefix}rv8crl_world_to_base" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${prefix}rv8crl_base"/>
+    </joint>
+
+    <xacro:rv8crl_link prefix="${prefix}" name="base"/>
+    <xacro:rv8crl_link prefix="${prefix}" name="shoulder"/>
+    <xacro:rv8crl_link prefix="${prefix}" name="upper_arm"/>
+    <xacro:rv8crl_link prefix="${prefix}" name="elbow"/>
+    <xacro:rv8crl_link prefix="${prefix}" name="forearm"/>
+    <xacro:rv8crl_link prefix="${prefix}" name="wrist"/>
+    <xacro:rv8crl_link prefix="${prefix}" name="hand_flange"/>
+
+    <xacro:rv8crl_joint prefix="${prefix}" name="joint_1" parent="base" child="shoulder"
+      xyz="0 0 0" axis="0 0 1" lower="${radians(-170)}" upper="${radians(170)}" velocity="${radians(288)}"/>
+    <xacro:rv8crl_joint prefix="${prefix}" name="joint_2" parent="shoulder" child="upper_arm"
+      xyz="0 0 0.39" axis="0 1 0" lower="${radians(-110)}" upper="${radians(110)}" velocity="${radians(321)}"/>
+    <xacro:rv8crl_joint prefix="${prefix}" name="joint_3" parent="upper_arm" child="elbow"
+      xyz="0 0 0.45" axis="0 1 0" lower="0.0" upper="${radians(165)}" velocity="${radians(360)}"/>
+    <xacro:rv8crl_joint prefix="${prefix}" name="joint_4" parent="elbow" child="forearm"
+      xyz="-0.1 0 0" axis="0 0 1" lower="${radians(-200)}" upper="${radians(200)}" velocity="${radians(337)}"/>
+    <xacro:rv8crl_joint prefix="${prefix}" name="joint_5" parent="forearm" child="wrist"
+      xyz="0 0 0.47" axis="0 1 0" lower="${radians(-120)}" upper="${radians(120)}" velocity="${radians(450)}"/>
+    <xacro:rv8crl_joint prefix="${prefix}" name="joint_6" parent="wrist" child="hand_flange"
+      xyz="0 0 0.085" axis="0 0 1" lower="${radians(-360)}" upper="${radians(360)}" velocity="${radians(720)}"/>
+  </xacro:macro>
+
+</robot>
