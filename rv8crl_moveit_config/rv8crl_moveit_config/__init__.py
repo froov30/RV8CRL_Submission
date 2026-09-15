@@ -12,16 +12,18 @@ from moveit_configs_utils import MoveItConfigsBuilder
 PIPELINES = ["ompl", "pilz_industrial_motion_planner", "chomp"]
 
 
-def moveit_config(ik: str = "kdl"):
+def moveit_config(ik: str = "kdl", collision: str = "generated"):
     """Return MoveItConfigs for arm + gripper on mock hardware.
 
     :param ik: kinematics profile, selects config/kinematics_<ik>.yaml.
+    :param collision: arm collision geometry (xacro argument): generated | hull | visual.
     """
     description_share = Path(get_package_share_directory("rv8crl_description"))
     kinematics = f"config/kinematics_{ik}.yaml"
     return (
         MoveItConfigsBuilder("rv8crl", package_name="rv8crl_moveit_config")
-        .robot_description(file_path=str(description_share / "urdf" / "rv8crl.urdf.xacro"))
+        .robot_description(file_path=str(description_share / "urdf" / "rv8crl.urdf.xacro"),
+                           mappings={"collision": collision})
         .robot_description_semantic(file_path="config/rv8crl.srdf")
         .robot_description_kinematics(file_path=kinematics)
         .joint_limits(file_path="config/joint_limits.yaml")

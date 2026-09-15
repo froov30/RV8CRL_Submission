@@ -66,17 +66,18 @@ else POSES=10000; COMPLETENESS=500; TASK_RUNS=50; LIMIT=""; REPEATS=10; M15_SCEN
 if run_stage model; then
 echo "== M14 model"
 colcon test --packages-select rv8crl_description --return-code-on-test-failure > "$RUN/raw/model_tests.log" 2>&1
+colcon test-result --test-result-base build/rv8crl_description >> "$RUN/raw/model_tests.log" 2>&1
 python3 - "$RUN" <<'PY'
 import csv, re, sys, yaml
 run = sys.argv[1]
 inertials = yaml.safe_load(open("rv8crl_description/config/inertials.yaml"))
 rows = list(csv.DictReader(open("results/model/collision_meshes.csv")))
 log = open(f"{run}/raw/model_tests.log").read()
-passed = re.findall(r"(\d+) passed", log)
+summary = re.findall(r"Summary: (\d+) tests, (\d+) errors, (\d+) failures", log)  # colcon test-result
 total = sum(l["mass"] for l in inertials["links"].values())
 lines = ["| Check | Value |", "|---|---|",
          f"| Arm mass (sum of links) | {total:.2f} kg (datasheet {inertials['arm_mass_kg']} kg, error {100 * (total / inertials['arm_mass_kg'] - 1):+.2f} %) |",
-         f"| Model tests (test_model.py) | {passed[-1] if passed else '?'} passed |",
+         f"| Model tests (test_model.py) | {int(summary[-1][0]) - int(summary[-1][1]) - int(summary[-1][2])} of {summary[-1][0]} passed |" if summary else "| Model tests (test_model.py) | not run |",
          f"| Arm collision triangles | {sum(int(r['collision_triangles']) for r in rows):,} (visual meshes: {sum(int(r['visual_triangles']) for r in rows):,}) |",
          f"| Visual surface covered by collision parts (min over links, 2 mm) | {100 * min(float(r['surface_coverage_2mm']) for r in rows):.2f} % |",
          "| Baseline (original repository) | 1.60 kg total, identical cylinder inertias, 440,074 collision triangles |"]

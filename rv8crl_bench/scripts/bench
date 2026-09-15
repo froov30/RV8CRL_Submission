@@ -4,6 +4,7 @@
   ros2 run rv8crl_bench bench generate [--ik kdl] -- --seed 0 --scenes 50 --out DIR
   ros2 run rv8crl_bench bench run      [--ik kdl|analytic] -- --planners FILE --queries FILE --out CSV ...
   ros2 run rv8crl_bench bench export   -- --queries FILE --ros-args -p warehouse_plugin:=... -p warehouse_host:=DB
+  ros2 run rv8crl_bench bench collision [--collision generated|hull|visual] -- --queries FILE --out CSV ...
 
 The parameters come from rv8crl_moveit_config.moveit_config(ik) — the same helper the demo launch uses —
 and are passed as a params file, so the executable's exit status is returned unchanged.
@@ -18,7 +19,8 @@ import yaml
 from ament_index_python.packages import get_package_prefix
 from rv8crl_moveit_config import moveit_config
 
-TOOLS = {"generate": "generate_scenes", "run": "run_bench", "export": "export_warehouse"}
+TOOLS = {"generate": "generate_scenes", "run": "run_bench", "export": "export_warehouse",
+         "collision": "collision_cost"}
 
 
 def main():
@@ -30,11 +32,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("tool", choices=sorted(TOOLS))
     parser.add_argument("--ik", default="kdl", help="kinematics profile: kdl | analytic")
+    parser.add_argument("--collision", default="generated", help="arm collision geometry: generated | hull | visual")
     parser.add_argument("--set", action="append", default=[], metavar="DOTTED.KEY=VALUE",
                         help="override a MoveIt parameter, e.g. ompl.arm.longest_valid_segment_fraction=0.0005")
     args = parser.parse_args(argv)
 
-    params = moveit_config(ik=args.ik).to_dict()
+    params = moveit_config(ik=args.ik, collision=args.collision).to_dict()
     for item in args.set:
         key, value = item.split("=", 1)
         node = params

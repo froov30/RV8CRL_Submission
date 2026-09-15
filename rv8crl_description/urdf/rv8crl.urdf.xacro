@@ -5,6 +5,10 @@
   <xacro:arg name="initial_positions_file"
              default="$(find rv8crl_description)/config/initial_positions.yaml"/>
 
+  <!-- Collision geometry set; only the collision-cost study changes it. -->
+  <xacro:arg name="collision" default="generated"/>
+  <xacro:property name="collision_set" value="$(arg collision)"/>
+
   <xacro:include filename="$(find rv8crl_description)/urdf/rv8crl_macro.xacro"/>
   <xacro:include filename="$(find rv8crl_description)/ros2_control/rv8crl.ros2_control.xacro"/>
   <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>

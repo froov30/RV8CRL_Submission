@@ -1,0 +1,8 @@
+link,method,parts,visual_triangles,collision_triangles,volume_inflation,hull_inflation,surface_coverage_2mm
+base,convex_hull,1,51436,782,0.2376,0.2376,1.0
+shoulder,convex_hull,1,44232,5842,1.188,1.188,1.0
+upper_arm,convex_hull,1,71308,2966,1.1084,1.1084,1.0
+elbow,convex_hull,1,72898,3396,n/a (visual not watertight),n/a (visual not watertight),1.0
+forearm,convex_hull,1,165186,5772,n/a (visual not watertight),n/a (visual not watertight),1.0
+wrist,convex_hull,1,31386,2436,0.1088,0.1088,1.0
+hand_flange,convex_hull,1,3628,372,0.2091,0.2091,1.0

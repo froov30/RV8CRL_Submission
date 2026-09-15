@@ -27,7 +27,9 @@
 
   <!-- Visual: CAD mesh. Collision: convex parts from tools/make_collision_meshes.py.
        Inertial: tools/mesh_inertia.py (uniform density, 41 kg datasheet total). -->
-  <xacro:macro name="rv8crl_link" params="prefix name">
+  <!-- collision: generated (default) | hull (one convex hull per link) | visual (the CAD meshes, as in the
+       original repository). -->
+  <xacro:macro name="rv8crl_link" params="prefix name collision:=${collision_set}">
     <xacro:property name="inertial" value="${xacro.load_yaml('$(find rv8crl_description)/config/inertials.yaml')['links'][name]}"/>
     <xacro:property name="collision_parts" value="${xacro.load_yaml('$(find rv8crl_description)/config/collision_meshes.yaml')[name]}"/>
     <link name="${prefix}rv8crl_${name}">
@@ -37,7 +39,16 @@
         </geometry>
         <material name="rv8crl_white"/>
       </visual>
-      <xacro:rv8crl_collisions parts="${collision_parts}"/>
+      <xacro:if value="${collision == 'generated'}">
+        <xacro:rv8crl_collisions parts="${collision_parts}"/>
+      </xacro:if>
+      <!-- Ablation geometry for the collision-cost study (rv8crl_bench/scripts/profile_collision.sh). -->
+      <xacro:if value="${collision == 'hull'}">
+        <collision><geometry><mesh filename="package://rv8crl_description/meshes/collision_hull/${name}.stl"/></geometry></collision>
+      </xacro:if>
+      <xacro:if value="${collision == 'visual'}">
+        <collision><geometry><mesh filename="package://rv8crl_description/meshes/visual/${name}.stl"/></geometry></collision>
+      </xacro:if>
       <inertial>
         <origin xyz="${inertial['com'][0]} ${inertial['com'][1]} ${inertial['com'][2]}" rpy="0 0 0"/>
         <mass value="${inertial['mass']}"/>

@@ -37,7 +37,10 @@ add_executable(export_warehouse src/export_warehouse.cpp)
 target_link_libraries(export_warehouse bench_common)
 ament_target_dependencies(export_warehouse moveit_ros_warehouse)
 
-install(TARGETS generate_scenes run_bench export_warehouse DESTINATION lib/${PROJECT_NAME})
+add_executable(collision_cost src/collision_cost.cpp)
+target_link_libraries(collision_cost bench_common)
+
+install(TARGETS generate_scenes run_bench export_warehouse collision_cost DESTINATION lib/${PROJECT_NAME})
 install(PROGRAMS scripts/bench scripts/compare_moveit_benchmarks.py report/make_report.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY configs scenes DESTINATION share/${PROJECT_NAME})
 
