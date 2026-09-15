@@ -1,0 +1,7 @@
+# Closed-form IK (rv8crl_analytic_ik). Returns all in-limit solutions, nearest to the seed first;
+# the timeout is unused because the solver does not iterate. Requires the rv8crl_analytic_ik
+# package (not a manifest dependency: rv8crl_analytic_ik depends on this package for bench_ik).
+arm:
+  kinematics_solver: rv8crl_analytic_ik/Rv8crlKinematicsPlugin
+  kinematics_solver_search_resolution: 0.005
+  kinematics_solver_timeout: 0.005

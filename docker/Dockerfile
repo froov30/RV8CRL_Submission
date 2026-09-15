@@ -17,5 +17,5 @@ COPY . .
 RUN apt-get update && rosdep update --rosdistro humble \
     && rosdep install -y --rosdistro humble --from-paths . --ignore-src \
     && rm -rf /var/lib/apt/lists/*
-RUN . /opt/ros/humble/setup.sh && colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+RUN . /opt/ros/humble/setup.sh && colcon build
 RUN echo "source /ws/install/setup.bash" >> /root/.bashrc

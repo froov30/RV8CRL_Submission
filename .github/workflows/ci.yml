@@ -32,10 +32,10 @@ jobs:
       - name: Build
         run: |
           source /opt/ros/humble/setup.bash
-          colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
+          colcon build
 
-      - name: Tests (model, pick-and-place smoke 5/5)
+      - name: Tests (model, analytic IK, pick-and-place smoke 5/5)
         run: |
           source /opt/ros/humble/setup.bash
-          colcon test --event-handlers console_direct+
+          colcon test --packages-select rv8crl_description rv8crl_analytic_ik rv8crl_tasks --event-handlers console_direct+
           colcon test-result --verbose

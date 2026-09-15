@@ -1,0 +1,6 @@
+<library path="rv8crl_analytic_ik_moveit_plugin">
+  <class name="rv8crl_analytic_ik/Rv8crlKinematicsPlugin" type="rv8crl_analytic_ik::Rv8crlKinematicsPlugin"
+         base_class_type="kinematics::KinematicsBase">
+    <description>Closed-form inverse kinematics for the Mitsubishi RV-8CRL (all solutions, nearest to seed first).</description>
+  </class>
+</library>
