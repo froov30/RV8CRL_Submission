@@ -37,9 +37,11 @@ What this repository does **not** show, and where its numbers stop being trustwo
   Results do not transfer to other cells without re-running.
 * Tiers are defined by the measurements in `docs/methodology.md`; a different definition would move queries
   between tiers.
-* Planner parameters are the MoveIt defaults from the repository, not tuned per planner. In particular
-  OMPL's `longest_valid_segment_fraction` (0.01 of the joint-space extent) lets planners return paths that
-  the 0.5° re-validation rejects; the benchmark reports this instead of changing it.
+* Planner parameters are the MoveIt defaults from the repository, not tuned per planner. Two of those
+  defaults (`longest_valid_segment_fraction` 0.01 and the adapter's `resample_dt` 0.1 s) let planners return
+  trajectories that collide; only RRTConnect and BiTRRT are also run with both tightened (`+fine`).
+* Pilz PTP does not check collisions itself; with the pipeline's solution check disabled (as for every
+  planner here) its success rate is the fraction of straight joint-space motions that happen to be free.
 * The timeout (2 s), a single planning attempt and velocity scaling 1.0 are choices; other values change the
   ranking of anytime planners.
 * Timing comes from a shared laptop (see `env.json`) with 4 benchmark processes in parallel. Absolute times

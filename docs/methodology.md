@@ -79,7 +79,26 @@ the same independent validator:
    solutions).
 
 `success = planner reported success ∧ path valid ∧ goal satisfied`. The CSV keeps the three parts
-separately, so "planner claimed success but the path collides" is visible (`summary.md`, *Failure causes*).
+separately, so "planner claimed success but the path collides" is visible (`summary.md`, *Failure causes*),
+and records where along the path the first invalid state is and which pair of bodies is in contact.
+
+### Ablation: MoveIt's path-check and resampling defaults (`+fine`)
+
+A pilot on 30 queries × 3 repeats (RRTConnect, joint goals) found 22 of 86 "successful" plans in collision
+under the validator. Two defaults explain all of them:
+
+| Configuration | Planner-reported successes | Returned path invalid | Success |
+|---|---|---|---|
+| defaults (`longest_valid_segment_fraction` 0.01 ≈ 9.6°, `resample_dt` 0.1 s) | 86 | 22 | 64 |
+| motion checks at 0.0005 ≈ 0.5° | 72 | 10 | 62 |
+| resampling at 5 ms | 86 | 17 | 69 |
+| both | 71 | **0** | 71 |
+
+OMPL checks motions between states at a fraction of the joint-space extent, and the time-parameterisation
+adapter then replaces the path with samples 0.1 s apart; at full speed the straight segments between those
+samples cut through obstacles that the planned path avoided. The full sweep therefore adds
+`RRTConnect+fine` (joint goals and pose goals with the closed-form IK) and `BiTRRT+fine` (joint goals) with
+both settings tightened; every other configuration uses the repository defaults.
 
 ### Metrics (one CSV row per planning call)
 
@@ -117,9 +136,14 @@ planner thread varies between runs. Pose-goal results are repeatable only statis
   within 1e-4 m and 1e-3 rad of the target. Latency (M2): single-threaded `steady_clock` time of
   `searchPositionIK`, successful calls only, after 100 warm-up calls. Accuracy (M3): max error of successful
   solutions.
-* Completeness (M4, 500 poses): reference = distinct in-limit solutions (1e-3 rad apart) found by KDL and
-  pick_ik from 200 random seeds each; reported: the fraction of reference solutions contained in the
-  closed-form set, and the fraction a one-solution-per-call solver returns.
+* Completeness (M4, 500 poses): reference = distinct in-limit solutions found by KDL and pick_ik from 200
+  random seeds each. Two solutions are "the same" when no joint differs by more than 0.05 rad. A first
+  version used 1e-3 rad and reported closed-form solutions as missing; the logged cases were all numerical
+  solutions with 1e-6–1e-5 m error lying 1–7 mrad from a closed-form solution in poorly conditioned
+  configurations, counted as dozens of "distinct" solutions per pose. `bench_ik` prints the smallest
+  separation between two closed-form solutions of the same pose so the radius can be checked against it.
+  Reported: the fraction of reference solutions contained in the closed-form set, and the fraction a
+  one-solution-per-call solver returns.
 
 ## 5. Pick-and-place (M13)
 

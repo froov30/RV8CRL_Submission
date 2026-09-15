@@ -20,7 +20,8 @@ source install/setup.bash
 export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-42}
 
 SHA=$(git rev-parse --short HEAD)
-RUN=results/$(date +%Y-%m-%d)_${SHA}$([ $QUICK = 1 ] && echo _quick)
+SUFFIX=""; [ $QUICK = 1 ] && SUFFIX=_quick || true
+RUN=results/$(date +%Y-%m-%d)_${SHA}${SUFFIX}
 mkdir -p "$RUN/raw"
 echo "results -> $RUN"
 scripts/env_snapshot.sh "$RUN/env.json"
