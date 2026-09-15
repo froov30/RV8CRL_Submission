@@ -32,8 +32,13 @@ ament_target_dependencies(run_bench tf2_eigen random_numbers)
 # Export the executable's symbols so MoveIt binds to the deterministic RandomNumberGenerator constructor.
 set_target_properties(run_bench PROPERTIES ENABLE_EXPORTS ON)
 
-install(TARGETS generate_scenes run_bench DESTINATION lib/${PROJECT_NAME})
-install(PROGRAMS scripts/bench DESTINATION lib/${PROJECT_NAME})
+find_package(moveit_ros_warehouse REQUIRED)
+add_executable(export_warehouse src/export_warehouse.cpp)
+target_link_libraries(export_warehouse bench_common)
+ament_target_dependencies(export_warehouse moveit_ros_warehouse)
+
+install(TARGETS generate_scenes run_bench export_warehouse DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/bench scripts/compare_moveit_benchmarks.py report/make_report.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY configs scenes DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)

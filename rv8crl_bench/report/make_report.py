@@ -202,9 +202,10 @@ def main():
                 "## Repeatability (M11a)", "", *repeatability(plan_rows), ""]
         plot(summary, r / "planning.png")
 
-    task_rows = load(r / "task.csv")
-    if task_rows:
-        out += ["## Pick-and-place (M13)", "", *task_table(task_rows), ""]
+    for name, label in (("task.csv", "KDL (repository default)"), ("task_analytic.csv", "analytic IK")):
+        task_rows = load(r / name)
+        if task_rows:
+            out += [f"## Pick-and-place (M13) — {label}", "", *task_table(task_rows), ""]
     for name, title in (("harness_validation.md", "Harness validation (M15)"), ("model.md", "Model (M14)"),
                         ("manipulability.md", "Failures vs manipulability (M16)")):
         if (r / name).exists():

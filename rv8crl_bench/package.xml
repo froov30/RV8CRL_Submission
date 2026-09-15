@@ -17,6 +17,7 @@
   <depend>ompl</depend>
   <depend>rv8crl_analytic_ik</depend>
   <depend>random_numbers</depend>
+  <depend>moveit_ros_warehouse</depend>
 
   <exec_depend>rv8crl_moveit_config</exec_depend>
   <exec_depend>moveit_planners_ompl</exec_depend>
@@ -25,6 +26,9 @@
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>python3-matplotlib</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
+  <!-- M15 harness validation -->
+  <exec_depend>moveit_ros_benchmarks</exec_depend>
+  <exec_depend>warehouse_ros_sqlite</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
 

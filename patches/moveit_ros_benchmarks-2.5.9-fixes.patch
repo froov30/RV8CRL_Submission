@@ -1,0 +1,39 @@
+diff --git a/moveit_ros/benchmarks/src/BenchmarkExecutor.cpp b/moveit_ros/benchmarks/src/BenchmarkExecutor.cpp
+index 00955e7..2f6e054 100644
+--- a/moveit_ros/benchmarks/src/BenchmarkExecutor.cpp
++++ b/moveit_ros/benchmarks/src/BenchmarkExecutor.cpp
+@@ -119,13 +119,13 @@ void BenchmarkExecutor::initialize(const std::vector<std::string>& planning_pipe
+   planning_pipelines_.clear();
+ 
+   // ros::NodeHandle pnh("~");
+-  std::string parent_node_name = node_->get_name();
+   for (const std::string& planning_pipeline_name : planning_pipeline_names)
+   {
+-    // Initialize planning pipelines from configured child namespaces
+-    static rclcpp::Node::SharedPtr child_node = rclcpp::Node::make_shared(planning_pipeline_name, parent_node_name);
++    // Initialize planning pipelines from the "<pipeline>.planning_plugin" / "<pipeline>.request_adapters"
++    // parameters of this node (the 2.5.9 code passed "planning_plugin" as the namespace of a static child node,
++    // so it never found the configured plugin and fell back to whichever planner plugin it discovered first).
+     planning_pipeline::PlanningPipelinePtr pipeline(new planning_pipeline::PlanningPipeline(
+-        planning_scene_->getRobotModel(), child_node, "planning_plugin", "request_adapters"));
++        planning_scene_->getRobotModel(), node_, planning_pipeline_name, "planning_plugin", "request_adapters"));
+ 
+     // Verify the pipeline has successfully initialized a planner
+     if (!pipeline->getPlannerManager())
+diff --git a/moveit_ros/benchmarks/src/BenchmarkOptions.cpp b/moveit_ros/benchmarks/src/BenchmarkOptions.cpp
+index ea50f83..7681e47 100644
+--- a/moveit_ros/benchmarks/src/BenchmarkOptions.cpp
++++ b/moveit_ros/benchmarks/src/BenchmarkOptions.cpp
+@@ -285,9 +285,10 @@ void BenchmarkOptions::readPlannerConfigs(const rclcpp::Node::SharedPtr& node)
+     RCLCPP_INFO(LOGGER, "Reading in planner names for planning pipeline '%s'", pipeline_name.c_str());
+ 
+     std::vector<std::string> planners;
+-    if (!node->get_parameter(pipeline_parameter_name, planners))
++    const std::string planners_parameter_name = std::string(np).append(".").append(pipeline).append(".planners");
++    if (!node->get_parameter(planners_parameter_name, planners))
+     {
+-      RCLCPP_ERROR(LOGGER, "Fail to get the parameter in `%s` namespace.", pipeline_parameter_name.c_str());
++      RCLCPP_ERROR(LOGGER, "Fail to get the parameter in `%s` namespace.", planners_parameter_name.c_str());
+       return;
+     }
+ 

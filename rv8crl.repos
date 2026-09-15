@@ -9,3 +9,8 @@ repositories:
     url: https://github.com/PickNikRobotics/pick_ik.git
     # Tag 1.1.2, the version released for Humble; baseline solver in bench_ik.
     version: 8c999995dec2a71cb950850bd5ee56beed8d4563
+  warehouse_ros_sqlite:
+    type: git
+    url: https://github.com/moveit/warehouse_ros_sqlite.git
+    # ros2 branch; only needed by rv8crl_bench/scripts/compare_moveit_benchmarks.py (M15).
+    version: 9afa97d5ef930d76e5c358ed046cfdded435be83

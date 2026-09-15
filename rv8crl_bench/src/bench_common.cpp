@@ -198,7 +198,7 @@ bool isValid(const planning_scene::PlanningScene& scene, moveit::core::RobotStat
 {
   state.update();
   // Empty group: check every robot link (gripper included), not just the arm group links.
-  return state.satisfiesBounds(state.getJointModelGroup(kGroup)) && !scene.isStateColliding(state, "");
+  return state.satisfiesBounds() && !scene.isStateColliding(state, "");
 }
 
 bool straightLineFree(const planning_scene::PlanningScene& scene, const Joints& a, const Joints& b)

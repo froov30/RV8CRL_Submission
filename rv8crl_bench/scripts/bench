@@ -3,6 +3,7 @@
 
   ros2 run rv8crl_bench bench generate [--ik kdl] -- --seed 0 --scenes 50 --out DIR
   ros2 run rv8crl_bench bench run      [--ik kdl|analytic] -- --planners FILE --queries FILE --out CSV ...
+  ros2 run rv8crl_bench bench export   -- --queries FILE --ros-args -p warehouse_plugin:=... -p warehouse_host:=DB
 
 The parameters come from rv8crl_moveit_config.moveit_config(ik) — the same helper the demo launch uses —
 and are passed as a params file, so the executable's exit status is returned unchanged.
@@ -17,7 +18,7 @@ import yaml
 from ament_index_python.packages import get_package_prefix
 from rv8crl_moveit_config import moveit_config
 
-TOOLS = {"generate": "generate_scenes", "run": "run_bench"}
+TOOLS = {"generate": "generate_scenes", "run": "run_bench", "export": "export_warehouse"}
 
 
 def main():
@@ -46,6 +47,16 @@ def main():
     handle.close()
     exe = os.path.join(get_package_prefix("rv8crl_bench"), "lib", "rv8crl_bench", TOOLS[args.tool])
     os.execv(exe, [exe, *passthrough, "--ros-args", "--params-file", handle.name])
+
+
+def params_file(ik, extra):
+    """Write MoveIt parameters (plus `extra`) to a temporary params file; used by other scripts."""
+    params = moveit_config(ik=ik).to_dict()
+    params.update(extra)
+    handle = tempfile.NamedTemporaryFile("w", suffix=".yaml", prefix="rv8crl_bench_", delete=False)
+    yaml.safe_dump({"/**": {"ros__parameters": params}}, handle)
+    handle.close()
+    return handle.name
 
 
 if __name__ == "__main__":
