@@ -1,0 +1,53 @@
+# Pick-and-place task parameters (all frames: world, metres, radians).
+frames:
+  base: world
+  tcp: rv8crl_tcp
+groups:
+  arm: arm
+  gripper: gripper
+arm_joints: [rv8crl_joint_1, rv8crl_joint_2, rv8crl_joint_3, rv8crl_joint_4, rv8crl_joint_5, rv8crl_joint_6]
+gripper_joint: gripper_robotiq_85_left_knuckle_joint
+
+home: [0.0, 0.0, 1.5708, 0.0, 1.5708, 0.0]  # SRDF group_state "home"
+
+gripper:
+  open: 0.0
+  # Knuckle angle giving a ~50 mm pad gap (= object width). FK of the fingertip
+  # meshes: gap 85.0 mm at 0.0 (the 2F-85 stroke), 56.0 mm at 0.30, 45.3 mm at 0.40.
+  # The object is attached before closing; finger contact is not simulated.
+  close: 0.36
+  touch_links:
+    - gripper_robotiq_85_base_link
+    - gripper_robotiq_85_left_knuckle_link
+    - gripper_robotiq_85_right_knuckle_link
+    - gripper_robotiq_85_left_inner_knuckle_link
+    - gripper_robotiq_85_right_inner_knuckle_link
+    - gripper_robotiq_85_left_finger_link
+    - gripper_robotiq_85_right_finger_link
+    - gripper_robotiq_85_left_finger_tip_link
+    - gripper_robotiq_85_right_finger_tip_link
+
+object:
+  id: pick_object
+  size: [0.05, 0.05, 0.10]
+  # Gap between object and table: an attached object resting at exactly zero
+  # distance counts as in collision with the table, which invalidates every state.
+  clearance: 0.002
+  # TCP height above the table when grasping: 20 mm below the object top
+  # (0.102 m). Measured in the TCP frame, the open gripper's inner knuckles reach
+  # 10 mm and its base link 30.8 mm above the TCP, so a deeper grasp collides.
+  grasp_height: 0.082
+
+# Object poses are sampled uniformly on the table: x, y in world, yaw about z.
+pick_region:
+  x: [0.45, 0.65]
+  y: [-0.20, 0.20]
+  yaw: [-3.14159265, 3.14159265]
+place: {x: 0.50, y: 0.33, yaw: 0.0}
+
+approach_height: 0.15
+velocity_scaling: 0.5
+acceleration_scaling: 0.5
+planning_time: 5.0
+planning_attempts: 5
+step_timeout: 60.0

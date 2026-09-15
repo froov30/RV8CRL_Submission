@@ -1,4 +1,5 @@
 # Python packages not available as ROS/apt keys at the versions used.
 trimesh==4.4.9
-# Only needed to regenerate collision meshes (tools/make_collision_meshes.py).
+# Only needed to regenerate model data (tools/make_collision_meshes.py, tools/collision_matrix.py).
 coacd==1.0.5
+python-fcl==0.7.0.6

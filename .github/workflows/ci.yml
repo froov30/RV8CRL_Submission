@@ -34,7 +34,7 @@ jobs:
           source /opt/ros/humble/setup.bash
           colcon build --cmake-args -DCMAKE_BUILD_TYPE=Release
 
-      - name: Unit tests
+      - name: Tests (model, pick-and-place smoke 5/5)
         run: |
           source /opt/ros/humble/setup.bash
           colcon test --event-handlers console_direct+

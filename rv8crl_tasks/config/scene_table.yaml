@@ -1,0 +1,7 @@
+# Static collision objects shared by the task and the benchmark (world frame).
+objects:
+  - id: table
+    type: box
+    size: [0.50, 0.90, 0.05]
+    position: [0.55, 0.0, -0.025]   # top surface at z = 0
+    yaw: 0.0

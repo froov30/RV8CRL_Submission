@@ -1,0 +1,7 @@
+build/
+install/
+log/
+external/
+.git/
+results/**/raw/
+AUDIT_AND_PLAN.md
