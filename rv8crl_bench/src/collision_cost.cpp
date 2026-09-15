@@ -103,6 +103,7 @@ int main(int argc, char** argv)
       << label << ',' << scene_ids.size() << ',' << micros.size() << ','
       << static_cast<double>(valid) / micros.size() << ',' << mean << ',' << pct(0.5) << ',' << pct(0.95) << ','
       << pct(0.99) << '\n';
+  csv.close();  // std::_Exit below does not flush streams
   std::printf("%s: %zu checks in %zu scenes, mean %.1f us, p50 %.1f us, p95 %.1f us, valid %.3f\n", label.c_str(),
               micros.size(), scene_ids.size(), mean, pct(0.5), pct(0.95), static_cast<double>(valid) / micros.size());
   std::fflush(stdout);
