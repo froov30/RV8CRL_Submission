@@ -1,0 +1,4 @@
+# CI smoke / determinism subset: first 10 queries, RRTConnect only.
+timeout: 2.0
+planners:
+  - {name: RRTConnect, pipeline: ompl, planner_id: RRTConnectkConfigDefault, goals: [joint, pose]}

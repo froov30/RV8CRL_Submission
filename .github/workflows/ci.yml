@@ -34,8 +34,8 @@ jobs:
           source /opt/ros/humble/setup.bash
           colcon build
 
-      - name: Tests (model, analytic IK, pick-and-place smoke 5/5)
+      - name: Tests (model, analytic IK, pick-and-place smoke 5/5, benchmark determinism)
         run: |
           source /opt/ros/humble/setup.bash
-          colcon test --packages-select rv8crl_description rv8crl_analytic_ik rv8crl_tasks --event-handlers console_direct+
+          colcon test --packages-select rv8crl_description rv8crl_analytic_ik rv8crl_tasks rv8crl_bench --event-handlers console_direct+
           colcon test-result --verbose

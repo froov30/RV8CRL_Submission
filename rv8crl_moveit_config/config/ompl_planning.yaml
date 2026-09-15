@@ -56,6 +56,9 @@ planner_configs:
     frountier_threshold: 0.0  # dist new state to nearest neighbor to disqualify as frontier. default: 0.0 set in setup()
     frountierNodeRatio: 0.1  # 1/10, or 1 nonfrontier for every 10 frontier. default: 0.1
     k_constant: 0.0  # value used to normalize expression. default: 0.0 set in setup()
+  BiTRRTkConfigDefault:
+    type: geometric::BiTRRT
+    range: 0.0  # Max motion added to tree. default: 0.0, if 0.0 set on setup()
   PRMkConfigDefault:
     type: geometric::PRM
     max_nearest_neighbors: 10  # use k nearest neighbors. default: 10
@@ -72,6 +75,7 @@ arm:
     - RRTConnectkConfigDefault
     - RRTstarkConfigDefault
     - TRRTkConfigDefault
+    - BiTRRTkConfigDefault
     - PRMkConfigDefault
     - PRMstarkConfigDefault
   longest_valid_segment_fraction: 0.01

@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Run a benchmark executable with the RV-8CRL MoveIt parameters, without launch files.
+
+  ros2 run rv8crl_bench bench generate [--ik kdl] -- --seed 0 --scenes 50 --out DIR
+  ros2 run rv8crl_bench bench run      [--ik kdl|analytic] -- --planners FILE --queries FILE --out CSV ...
+
+The parameters come from rv8crl_moveit_config.moveit_config(ik) — the same helper the demo launch uses —
+and are passed as a params file, so the executable's exit status is returned unchanged.
+"""
+import argparse
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+from ament_index_python.packages import get_package_prefix
+from rv8crl_moveit_config import moveit_config
+
+TOOLS = {"generate": "generate_scenes", "run": "run_bench"}
+
+
+def main():
+    argv = sys.argv[1:]
+    passthrough = []
+    if "--" in argv:
+        split = argv.index("--")
+        argv, passthrough = argv[:split], argv[split + 1:]
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("tool", choices=sorted(TOOLS))
+    parser.add_argument("--ik", default="kdl", help="kinematics profile: kdl | analytic")
+    args = parser.parse_args(argv)
+
+    params = moveit_config(ik=args.ik).to_dict()
+    if "--planners" in passthrough:
+        timeout = yaml.safe_load(Path(passthrough[passthrough.index("--planners") + 1]).read_text())["timeout"]
+        if "--timeout" in passthrough:
+            timeout = float(passthrough[passthrough.index("--timeout") + 1])
+        # CHOMP stops on its own time limit, not the request's allowed_planning_time.
+        params["chomp"]["planning_time_limit"] = float(timeout)
+    if args.tool == "run" and "--ik" not in passthrough:
+        passthrough += ["--ik", args.ik]
+
+    handle = tempfile.NamedTemporaryFile("w", suffix=".yaml", prefix="rv8crl_bench_", delete=False)
+    yaml.safe_dump({"/**": {"ros__parameters": params}}, handle)
+    handle.close()
+    exe = os.path.join(get_package_prefix("rv8crl_bench"), "lib", "rv8crl_bench", TOOLS[args.tool])
+    os.execv(exe, [exe, *passthrough, "--ros-args", "--params-file", handle.name])
+
+
+if __name__ == "__main__":
+    main()

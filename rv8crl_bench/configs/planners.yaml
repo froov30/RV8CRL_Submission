@@ -1,0 +1,11 @@
+# Planners under test. Every planner gets the same timeout, one planning attempt and the same queries.
+# BIT* is not registered in MoveIt 2.5 (Humble) ompl_interface; STOMP is not packaged for Humble.
+timeout: 2.0
+planners:
+  - {name: RRTConnect, pipeline: ompl, planner_id: RRTConnectkConfigDefault, goals: [joint, pose]}
+  - {name: BiTRRT, pipeline: ompl, planner_id: BiTRRTkConfigDefault, goals: [joint, pose]}
+  - {name: RRTstar, pipeline: ompl, planner_id: RRTstarkConfigDefault, goals: [joint, pose]}
+  - {name: PRMstar, pipeline: ompl, planner_id: PRMstarkConfigDefault, goals: [joint, pose]}
+  # CHOMP in MoveIt 2.5 only accepts joint-space goals.
+  - {name: CHOMP, pipeline: chomp, planner_id: "", goals: [joint]}
+  - {name: PilzPTP, pipeline: pilz_industrial_motion_planner, planner_id: PTP, goals: [joint, pose]}
