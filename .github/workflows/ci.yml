@@ -29,6 +29,9 @@ jobs:
           rosdep update --rosdistro humble
           rosdep install -y --rosdistro humble --from-paths . --ignore-src
 
+      - name: README numbers come from committed results
+        run: python3 scripts/check_readme_numbers.py
+
       - name: Build
         run: |
           source /opt/ros/humble/setup.bash

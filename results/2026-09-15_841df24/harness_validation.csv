@@ -1,0 +1,5 @@
+measurement,successes,runs
+run_bench planner-reported success,1472,1500
+moveit_run_benchmark solved,1476,1500
+run_bench success (independent dense re-validation),961,1500
+moveit_run_benchmark solved and correct,263,1500

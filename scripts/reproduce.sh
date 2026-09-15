@@ -66,7 +66,7 @@ else POSES=10000; COMPLETENESS=500; TASK_RUNS=50; LIMIT=""; REPEATS=10; M15_SCEN
 if run_stage model; then
 echo "== M14 model"
 colcon test --packages-select rv8crl_description --return-code-on-test-failure > "$RUN/raw/model_tests.log" 2>&1
-colcon test-result --test-result-base build/rv8crl_description >> "$RUN/raw/model_tests.log" 2>&1
+colcon test-result --test-result-base build/rv8crl_description/test_results >> "$RUN/raw/model_tests.log" 2>&1
 python3 - "$RUN" <<'PY'
 import csv, re, sys, yaml
 run = sys.argv[1]

@@ -1,0 +1,2 @@
+label,scenes,checks,valid_fraction,mean_us,p50_us,p95_us,p99_us
+visual,50,100000,0.82603,17.3855,13.789,25.412,69.188

@@ -26,6 +26,10 @@ What this repository does **not** show, and where its numbers stop being trustwo
 * Collision geometry is conservative: hulls and decompositions inflate link volume by up to 27 % (per-link
   values in `results/model/collision_meshes.csv`).
 * "Never" in the self-collision matrix means "not seen in 20,000 random samples", not proven.
+* The hull/CoACD collision geometry was introduced to make collision checks cheaper than the CAD meshes. M12
+  shows it does not: a validity check with its 23 convex parts is about 2× slower than with the CAD meshes or
+  one hull per link. The committed benchmark keeps it so the results stay comparable; one hull per link is
+  the better default for new runs.
 * Unexplained: with the original hand-written matrix, move_group reported a contact between
   `gripper_robotiq_85_left_finger_link` and `left_inner_knuckle_link` when closing the gripper on the
   object, while python-fcl on the same meshes measures ≥ 5.2 mm separation over the whole stroke. The
@@ -39,7 +43,10 @@ What this repository does **not** show, and where its numbers stop being trustwo
   between tiers.
 * Planner parameters are the MoveIt defaults from the repository, not tuned per planner. Two of those
   defaults (`longest_valid_segment_fraction` 0.01 and the adapter's `resample_dt` 0.1 s) let planners return
-  trajectories that collide; only RRTConnect and BiTRRT are also run with both tightened (`+fine`).
+  trajectories that collide; only RRTConnect and BiTRRT are also run with both tightened (`+fine`). BiTRRT
+  cannot plan at all with the tightened check (its tree-connection range scales with the check resolution,
+  see methodology), so "+fine vs defaults" is measured for RRTConnect only. PRM\*, RRT\* and CHOMP were not
+  run with tightened checks, so the README decision compares RRTConnect+fine with their default configuration.
 * Pilz PTP does not check collisions itself; with the pipeline's solution check disabled (as for every
   planner here) its success rate is the fraction of straight joint-space motions that happen to be free.
 * The timeout (2 s), a single planning attempt and velocity scaling 1.0 are choices; other values change the

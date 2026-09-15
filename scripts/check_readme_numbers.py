@@ -6,7 +6,8 @@
 The results block is the text between `<!-- RESULTS -->` and `<!-- /RESULTS -->`. Every number written with
 a decimal point (97.3, 0.048, 3.0) must occur verbatim in a committed results report, results/*/*.md
 (summary.md, harness_validation.md, manipulability.md, collision_ablation.md, ...). Integers (query counts,
-repeats, run counts) are not checked. Exits 1 and lists the numbers that were not found.
+repeats, run counts) and numbers inside `inline code` (configuration values) are not checked. Exits 1 and lists
+the numbers that were not found.
 """
 import argparse
 import re
@@ -28,6 +29,7 @@ def main():
     if not match:
         sys.exit(f"{args.readme}: no <!-- RESULTS --> ... <!-- /RESULTS --> block")
     block = re.sub(r"\]\([^)]*\)", "]", match.group(1))  # link targets are paths, not numbers
+    block = re.sub(r"`[^`]*`", "", block)  # configuration values, not results
     source = "\n".join(p.read_text() for p in reports)
 
     numbers = NUMBER.findall(block)

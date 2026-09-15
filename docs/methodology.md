@@ -3,9 +3,14 @@
 Every number in `README.md` comes from `results/<date>_<sha>/summary.md`, produced by one command:
 
 ```bash
-./scripts/reproduce.sh            # full run (~3 h on the reference laptop)
+./scripts/reproduce.sh            # full run (~4 h 10 min on the reference laptop, see below)
 ./scripts/reproduce.sh --quick    # ~10 % of the work, for checking the pipeline
 ```
+
+The committed full run `results/2026-09-15_841df24` took 66 min for the model, IK, completeness and
+pick-and-place stages and 3 h 02 min for the planning sweep (4 parallel jobs), harness validation,
+manipulability analysis and report. Its first sweep attempt exited at once on a script bug (fixed in
+`e9bcaf0`) and was resumed with `--resume … --from sweep`, as `env.json` records.
 
 Each results folder contains `env.json` (CPU, cores, RAM, OS, every `ros-humble-*` package version, git SHA,
 whether the tree was dirty, quick/full, parallel jobs), the raw CSVs and logs, and `summary.md`.
@@ -100,6 +105,14 @@ samples cut through obstacles that the planned path avoided. The full sweep ther
 `RRTConnect+fine` (joint goals and pose goals with the closed-form IK) and `BiTRRT+fine` (joint goals) with
 both settings tightened; every other configuration uses the repository defaults.
 
+`BiTRRT+fine` solved none of its 1,500 plans, including the easy tier and with a 30 s timeout on a
+3-query probe. BiTRRT only attempts to connect its two trees when they are within
+`connectionRange_` of each other. In OMPL 1.7, `BiTRRT::setup()` sets that range to 10.0 times a
+state-space length; the 10.0 constant is visible in the disassembly of `libompl.so.1.7.0`, and in the OMPL
+source the length is `getLongestValidSegmentLength()`. The member has no setter. At fraction 0.0005 the
+range is about 0.08 rad, so the trees practically never connect. A 6-query probe gave 5, 5, 4 and 0
+successes at fractions 0.01, 0.005, 0.002 and 0.0005.
+
 ### Metrics (one CSV row per planning call)
 
 | # | Metric | Definition |
@@ -160,3 +173,24 @@ The 150 joint-goal queries are stored in a sqlite MoveIt warehouse and planned w
 (ours) against MoveIt's `solved`; the pass threshold is 5 percentage points. The Humble release of
 `moveit_run_benchmark` cannot run any planner (two bugs, see `patches/`); validation uses a build with those
 two fixes only.
+
+## 7. Collision-geometry cost (M12)
+
+`scripts/profile_collision.sh`, results in `results/<date>_<sha>_collision/`. The arm's collision geometry is
+switched with the xacro argument `collision:=generated|hull|visual`; the gripper geometry and the SRDF
+collision matrix, which was sampled with `generated`, are the same for all three.
+
+* **generated** — the repository's geometry: convex hull per link, CoACD parts where the hull inflates the
+  volume by more than 30 %.
+* **hull** — one convex hull per link (`tools/make_collision_meshes.py --single-hull`).
+* **visual** — the CAD meshes, which the original repository used for collision.
+
+For each set, two measurements run one process at a time:
+
+* **Validity-check cost:** `collision_cost` times one full validity check (joint bounds, self collision
+  with the ACM, world) for 2,000 seeded joint vectors in each of the 50 scenes, after 200 warm-up checks.
+* **Planning:** RRTConnect on the first 50 joint-goal queries × 3 repeats.
+
+The plan asked for a profile share (`perf`); `perf` is blocked on the reference laptop
+(`perf_event_paranoid` = 4) and valgrind is not installed, so the check is timed directly instead.
+

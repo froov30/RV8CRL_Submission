@@ -147,25 +147,43 @@ def task_table(rows):
 
 
 def plot(summary, path):
+    """Success rate vs p95 planning time of the successful plans: rows = goal type, columns = tier.
+    One colour per planner, marker = IK profile (pose goals only)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.5), sharey=True)
-    markers = {"joint": "o", "pose": "s"}
-    for ax, tier in zip(axes, TIERS):
-        for (planner, goal, ik, t), s in sorted(summary.items()):
-            if t != tier:
-                continue
-            ax.errorbar(s["p95"], 100 * s["success"], yerr=[[100 * (s["success"] - s["lo"])], [100 * (s["hi"] - s["success"])]],
-                        fmt=markers.get(goal, "x"), capsize=3, label=f"{planner} ({goal}, {ik})")
-        ax.set_title(f"{tier} queries")
-        ax.set_xlabel("p95 planning time, failures counted at timeout (s)")
-        ax.grid(alpha=0.3)
-    axes[0].set_ylabel("success rate (%) with Wilson 95% CI")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8)
-    fig.tight_layout(rect=(0, 0.15, 1, 1))
-    fig.savefig(path, dpi=130)
+    planners = sorted({k[0] for k in summary})
+    colours = {name: plt.get_cmap("tab10")(i % 10) for i, name in enumerate(planners)}
+    markers = {"kdl": "o", "analytic": "s"}
+    goals = [g for g in ("joint", "pose") if any(k[1] == g for k in summary)]
+    fig, axes = plt.subplots(len(goals), 3, figsize=(14, 4.2 * len(goals)), sharey=True, squeeze=False)
+    for row, goal in zip(axes, goals):
+        for ax, tier in zip(row, TIERS):
+            for (planner, g, ik, t), s in sorted(summary.items()):
+                if g != goal or t != tier or math.isnan(s["p95_success"]):
+                    continue
+                ax.errorbar(s["p95_success"], 100 * s["success"],
+                            yerr=[[100 * (s["success"] - s["lo"])], [100 * (s["hi"] - s["success"])]],
+                            fmt=markers.get(ik, "x") if goal == "pose" else "o", color=colours[planner], capsize=3,
+                            markersize=7, label=planner if goal == "joint" else f"{planner} ({ik})")
+            ax.set_xscale("log")
+            ax.set_title(f"{goal} goals, {tier} queries")
+            ax.grid(alpha=0.3, which="both")
+            ax.set_ylim(-5, 105)
+        row[0].set_ylabel("success % (Wilson 95% CI)")
+        handles, labels = row[-1].get_legend_handles_labels()
+        for ax in row[:-1]:  # a tier can miss a planner (no successes); collect labels from all columns
+            for h, l in zip(*ax.get_legend_handles_labels()):
+                if l not in labels:
+                    handles.append(h)
+                    labels.append(l)
+        order = sorted(range(len(labels)), key=lambda i: labels[i])
+        row[-1].legend([handles[i] for i in order], [labels[i] for i in order], loc="center left",
+                       bbox_to_anchor=(1.02, 0.5), fontsize=8, frameon=False)
+    for ax in axes[-1]:
+        ax.set_xlabel("p95 planning time of successful plans (s, log)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=110, bbox_inches="tight")
 
 
 def main():
@@ -198,7 +216,7 @@ def main():
         lines, summary = planning_tables(plan_rows, args.timeout)
         out += ["## Planning (M5–M10)", "", f"{len(plan_rows)} planning calls. Success = planner reported success, "
                 "independent dense re-validation passed and the final state satisfies the goal.", "", *lines, "",
-                "![success vs p95 planning time](planning.png)", "",
+                "![success vs p95 planning time of successful plans](planning.png)", "",
                 "## Failure causes", "", *failure_breakdown(plan_rows), "",
                 "## Repeatability (M11a)", "", *repeatability(plan_rows), ""]
         plot(summary, r / "planning.png")

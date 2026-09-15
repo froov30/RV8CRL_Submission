@@ -1,0 +1,2 @@
+label,scenes,checks,valid_fraction,mean_us,p50_us,p95_us,p99_us
+hull,50,100000,0.82345,15.1158,13.209,23.414,53.589
