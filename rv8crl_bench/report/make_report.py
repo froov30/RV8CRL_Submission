@@ -98,14 +98,15 @@ def failure_breakdown(rows):
             counts[config]["planner reported failure"] += 1
         elif r["path_valid"] == "0":
             counts[config]["returned path in collision / out of bounds"] += 1
+            counts[config]["gripper link involved"] += "gripper_" in r.get("invalid_reason", "")
         elif r["goal_satisfied"] == "0":
             counts[config]["returned path misses the goal"] += 1
-    lines = ["| Planner | Goal | IK | Planner reported failure | Returned path invalid | Returned path misses goal |",
+    lines = ["| Planner | Goal | IK | Planner reported failure | Returned path invalid (gripper link in contact) | Returned path misses goal |",
              "|---|---|---|---|---|---|"]
     for config in sorted(counts, key=lambda c: (c[1], c[2], c[0])):
         c = counts[config]
         lines.append(f"| {config[0]} | {config[1]} | {config[2]} | {c['planner reported failure']} | "
-                     f"{c['returned path in collision / out of bounds']} | {c['returned path misses the goal']} |")
+                     f"{c['returned path in collision / out of bounds']} ({c['gripper link involved']}) | {c['returned path misses the goal']} |")
     return lines
 
 

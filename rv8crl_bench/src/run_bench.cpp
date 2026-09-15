@@ -41,7 +41,7 @@ struct PlannerSpec
 
 struct Options
 {
-  std::string planners_file, planner, queries_file, out, ik = "unknown", goal = "both";
+  std::string planners_file, planner, queries_file, out, ik = "unknown", goal = "both", label;
   int repeats = 10, limit = 0;
   std::uint64_t seed = 0;
   double timeout = -1.0;
@@ -129,6 +129,8 @@ int main(int argc, char** argv)
       opt.ik = v;
     else if (k == "--goal")
       opt.goal = v;
+    else if (k == "--label")
+      opt.label = v;  // written to the planner column instead of the planner name (ablations)
     else
     {
       std::fprintf(stderr, "unknown argument %s\n", k.c_str());
@@ -200,7 +202,7 @@ int main(int argc, char** argv)
   std::ofstream csv(opt.out);
   csv << "planner,goal_type,ik,query_id,scene,tier,repeat,success,planner_success,error_code,plan_time_s,"
          "path_valid,goal_satisfied,waypoints,joint_path_rad,joint_path_ratio,cart_path_m,cart_path_ratio,"
-         "duration_s,jerk_integral,min_clearance_m\n";
+         "duration_s,jerk_integral,min_clearance_m,invalid_at_fraction,invalid_reason\n";
   const trajectory_processing::TimeOptimalTrajectoryGeneration totg(0.1, kJerkDt);
   const auto* group = model->getJointModelGroup(kGroup);
 
@@ -269,6 +271,8 @@ int main(int argc, char** argv)
 
           bool path_valid = false, goal_ok = false;
           std::size_t waypoints = 0;
+          double invalid_at = NAN;
+          std::string invalid_reason;
           double joint_len = NAN, joint_ratio = NAN, cart_len = NAN, cart_ratio = NAN, duration = NAN, jerk = NAN,
                  clearance = NAN;
           if (planner_success)
@@ -285,7 +289,23 @@ int main(int argc, char** argv)
             for (std::size_t i = 0; i < dense.size(); ++i)
             {
               setArm(state, dense[i]);
-              path_valid = path_valid && isValid(*scene, state);
+              if (path_valid && !isValid(*scene, state))
+              {
+                path_valid = false;
+                invalid_at = dense.size() > 1 ? static_cast<double>(i) / (dense.size() - 1) : 0.0;
+                if (!state.satisfiesBounds())
+                  invalid_reason = "bounds";
+                else
+                {
+                  collision_detection::CollisionRequest creq;
+                  creq.contacts = true;
+                  creq.max_contacts = 1;
+                  collision_detection::CollisionResult cres;
+                  scene->checkCollision(creq, cres, state);
+                  if (!cres.contacts.empty())
+                    invalid_reason = cres.contacts.begin()->first.first + "|" + cres.contacts.begin()->first.second;
+                }
+              }
               const Eigen::Vector3d tip = state.getGlobalLinkTransform(kTip).translation();
               if (i > 0)
               {
@@ -345,11 +365,12 @@ int main(int argc, char** argv)
           successes += success;
           ++total;
           char row[1024];
-          std::snprintf(row, sizeof(row), "%s,%s,%s,%s,%s,%s,%d,%d,%d,%d,%.6f,%d,%d,%zu,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g\n",
-                        spec.name.c_str(), goal_type.c_str(), opt.ik.c_str(), query.id.c_str(), query.scene.c_str(),
+          std::snprintf(row, sizeof(row), "%s,%s,%s,%s,%s,%s,%d,%d,%d,%d,%.6f,%d,%d,%zu,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.4f,%s\n",
+                        (opt.label.empty() ? spec.name : opt.label).c_str(), goal_type.c_str(), opt.ik.c_str(),
+                        query.id.c_str(), query.scene.c_str(),
                         query.tier.c_str(), repeat, success, planner_success, res.error_code_.val, plan_time,
                         path_valid, goal_ok, waypoints, joint_len, joint_ratio, cart_len, cart_ratio, duration, jerk,
-                        clearance);
+                        clearance, invalid_at, invalid_reason.c_str());
           csv << row;
         }
         csv.flush();

@@ -70,22 +70,29 @@ echo "== M5-M11 planning sweep ($JOBS parallel jobs)"
 QUERIES=$(ros2 pkg prefix rv8crl_bench)/share/rv8crl_bench/scenes/v1/queries.yaml
 PLANNERS=$(ros2 pkg prefix rv8crl_bench)/share/rv8crl_bench/configs/planners.yaml
 JOBLIST="$RUN/raw/jobs.txt"; : > "$JOBLIST"
+# One line per job: <label> <planner> <goal> <ik> [bench --set overrides...]
 python3 - "$PLANNERS" >> "$JOBLIST" <<'PY'
 import sys, yaml
 for p in yaml.safe_load(open(sys.argv[1]))["planners"]:
     if "joint" in p["goals"]:
-        print(p["name"], "joint", "kdl")
+        print(p["name"], p["name"], "joint", "kdl")
     if "pose" in p["goals"]:
-        print(p["name"], "pose", "kdl")
-        print(p["name"], "pose", "analytic")
+        print(p["name"], p["name"], "pose", "kdl")
+        print(p["name"], p["name"], "pose", "analytic")
+# Ablation: MoveIt defaults check OMPL motions at 1 % of the joint-space extent (~9.6 deg) and resample the
+# time-parameterised trajectory at 0.1 s; "+fine" checks at ~0.5 deg (the validator's resolution) and resamples at 5 ms.
+fine = "--set ompl.arm.longest_valid_segment_fraction=0.0005 --set ompl.resample_dt=0.005"
+print("RRTConnect+fine RRTConnect joint kdl", fine)
+print("RRTConnect+fine RRTConnect pose analytic", fine)
+print("BiTRRT+fine BiTRRT joint kdl", fine)
 PY
 export RUN QUERIES PLANNERS LIMIT REPEATS
 xargs -P "$JOBS" -L 1 bash -c '
-  planner=$0; goal=$1; ik=$2
-  ros2 run rv8crl_bench bench run --ik $ik -- --planners "$PLANNERS" --planner $planner --goal $goal \
-    --queries "$QUERIES" $LIMIT --repeats $REPEATS --seed 0 --out "$RUN/plan_${planner}_${goal}_${ik}.csv" \
-    > "$RUN/raw/plan_${planner}_${goal}_${ik}.log" 2>&1
-  grep -h "successful plans" "$RUN/raw/plan_${planner}_${goal}_${ik}.log"' < "$JOBLIST"
+  label=$0; planner=$1; goal=$2; ik=$3; shift 4
+  ros2 run rv8crl_bench bench run --ik $ik "$@" -- --planners "$PLANNERS" --planner $planner --goal $goal \
+    --label "$label" --queries "$QUERIES" $LIMIT --repeats $REPEATS --seed 0 \
+    --out "$RUN/plan_${label}_${goal}_${ik}.csv" > "$RUN/raw/plan_${label}_${goal}_${ik}.log" 2>&1
+  grep -h "successful plans" "$RUN/raw/plan_${label}_${goal}_${ik}.log" | sed "s/^/[$label] /"' < "$JOBLIST"
 
 echo "== M15 harness validation"
 ros2 run rv8crl_bench compare_moveit_benchmarks.py --plan-csv "$RUN/plan_RRTConnect_joint_kdl.csv" \

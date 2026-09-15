@@ -30,9 +30,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("tool", choices=sorted(TOOLS))
     parser.add_argument("--ik", default="kdl", help="kinematics profile: kdl | analytic")
+    parser.add_argument("--set", action="append", default=[], metavar="DOTTED.KEY=VALUE",
+                        help="override a MoveIt parameter, e.g. ompl.arm.longest_valid_segment_fraction=0.0005")
     args = parser.parse_args(argv)
 
     params = moveit_config(ik=args.ik).to_dict()
+    for item in args.set:
+        key, value = item.split("=", 1)
+        node = params
+        *parents, leaf = key.split(".")
+        for part in parents:
+            node = node.setdefault(part, {})
+        node[leaf] = yaml.safe_load(value)
     if "--planners" in passthrough:
         timeout = yaml.safe_load(Path(passthrough[passthrough.index("--planners") + 1]).read_text())["timeout"]
         if "--timeout" in passthrough:

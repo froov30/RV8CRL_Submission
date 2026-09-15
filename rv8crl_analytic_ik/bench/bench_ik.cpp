@@ -248,7 +248,10 @@ int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_p
   auto analytic = bench.load(specs[0]);
   auto kdl = bench.load(specs[2]);
   auto pick = bench.load(specs[4]);
-  constexpr double same = 1e-3;  // rad: numerical solutions within this distance are the same solution
+  // Numerical solvers stop within 1e-4 m / 1e-3 rad of the target; near singular configurations that tolerance
+  // spans several mrad in joint space, so a 1e-3 rad radius splits one solution into dozens. 0.05 rad is used
+  // instead; the smallest separation between distinct closed-form solutions is printed to show it is far larger.
+  constexpr double same = 0.05;  // rad (max-norm)
   auto distance = [](const std::vector<double>& a, const std::vector<double>& b) {
     double d = 0.0;
     for (std::size_t i = 0; i < a.size(); ++i)
@@ -264,7 +267,8 @@ int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_p
 
   std::ofstream out(out_path);
   out << "pose_id,reference_n,analytic_n,analytic_covers_reference,kdl_multistart_n,pick_ik_multistart_n\n";
-  double analytic_fraction = 0.0, kdl_single_fraction = 0.0;
+  double analytic_fraction = 0.0, kdl_single_fraction = 0.0, worst_match = 0.0;
+  double min_separation = std::numeric_limits<double>::infinity();
   int uncovered = 0;
   for (int p = 0; p < poses; ++p)
   {
@@ -297,12 +301,26 @@ int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_p
     bool covers = true;
     for (const auto& r : reference)
     {
-      bool found = false;
+      double nearest = std::numeric_limits<double>::infinity();
       for (const auto& c : closed)
-        found = found || distance(c, r) < same;
-      covers = covers && found;
+        nearest = std::min(nearest, distance(c, r));
+      if (nearest < same)
+        worst_match = std::max(worst_match, nearest);
+      if (nearest >= same)
+      {
+        covers = false;
+        const auto [pos, rot] = bench.error(r, target);
+        std::fprintf(stderr, "pose %d: reference solution not in closed-form set (nearest %.3e rad, its error %.2e m %.2e rad) q =",
+                     p, nearest, pos, rot);
+        for (double v : r)
+          std::fprintf(stderr, " %.6f", v);
+        std::fprintf(stderr, "\n");
+      }
     }
     uncovered += !covers;
+    for (std::size_t a = 0; a < closed.size(); ++a)
+      for (std::size_t b = a + 1; b < closed.size(); ++b)
+        min_separation = std::min(min_separation, distance(closed[a], closed[b]));
     const double n_ref = std::max<std::size_t>(reference.size(), 1);
     analytic_fraction += std::min<double>(closed.size(), n_ref) / n_ref;
     kdl_single_fraction += 1.0 / n_ref;
@@ -312,6 +330,9 @@ int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_p
   std::printf("completeness over %d poses x %d seeds (reference = KDL + pick_ik multi-start):\n", poses, seeds);
   std::printf("  analytic: mean fraction of reference solutions %.4f, poses where it misses a reference solution: %d\n",
               analytic_fraction / poses, uncovered);
+  std::printf("  largest distance from a reference solution to its closed-form match: %.3e rad; "
+              "smallest separation between two closed-form solutions of one pose: %.3e rad\n",
+              worst_match, min_separation);
   std::printf("  any single-solution solver (KDL, pick_ik per call): mean fraction %.4f\n", kdl_single_fraction / poses);
   return uncovered == 0 ? 0 : 1;
 }
