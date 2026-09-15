@@ -242,7 +242,7 @@ int runSolveRate(Bench& bench, int poses, const std::string& out_path)
   return 0;
 }
 
-int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_path)
+int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_path, int only_pose = -1)
 {
   const auto specs = solverSpecs();
   auto analytic = bench.load(specs[0]);
@@ -274,6 +274,12 @@ int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_p
   {
     const Eigen::Isometry3d target = bench.tipPose(bench.randomJoints());
     const auto pose = tf2::toMsg(target);
+    if (only_pose >= 0 && p != only_pose)
+    {  // replay the random stream without solving, so pose `only_pose` is identical to a full run
+      for (int s = 0; s < seeds + 1; ++s)
+        bench.randomJoints();
+      continue;
+    }
     std::vector<std::vector<double>> kdl_set, pick_set;
     for (int s = 0; s < seeds; ++s)
     {
@@ -298,6 +304,18 @@ int runCompleteness(Bench& bench, int poses, int seeds, const std::string& out_p
     std::vector<std::vector<double>> closed;
     kinematics::KinematicsResult result;
     analytic->getPositionIK({ pose }, bench.randomJoints(), closed, result, kinematics::KinematicsQueryOptions());
+    if (only_pose >= 0)
+    {
+      for (const auto& [name, set] : { std::pair{ "closed", &closed }, std::pair{ "reference", &reference } })
+        for (const auto& q : *set)
+        {
+          const auto [pos, rot] = bench.error(q, target);
+          std::fprintf(stderr, "%s err %.1e m %.1e rad q =", name, pos, rot);
+          for (double v : q)
+            std::fprintf(stderr, " %.5f", v);
+          std::fprintf(stderr, "\n");
+        }
+    }
     bool covers = true;
     for (const auto& r : reference)
     {
@@ -342,7 +360,7 @@ int main(int argc, char** argv)
 {
   rclcpp::init(argc, argv);
   const auto args = rclcpp::remove_ros_arguments(argc, argv);
-  int poses = 10000, completeness = 0, seeds = 200;
+  int poses = 10000, completeness = 0, seeds = 200, only_pose = -1;
   std::uint64_t seed = 0;
   std::string out = "ik.csv";
   for (std::size_t i = 1; i + 1 < args.size(); i += 2)
@@ -359,6 +377,8 @@ int main(int argc, char** argv)
       completeness = std::stoi(value);
     else if (key == "--seeds")
       seeds = std::stoi(value);
+    else if (key == "--only-pose")
+      only_pose = std::stoi(value);
     else
     {
       std::fprintf(stderr, "unknown argument %s\n", key.c_str());
@@ -369,7 +389,7 @@ int main(int argc, char** argv)
   int rc;
   {
     Bench bench(seed);
-    rc = completeness > 0 ? runCompleteness(bench, completeness, seeds, out) : runSolveRate(bench, poses, out);
+    rc = completeness > 0 ? runCompleteness(bench, completeness, seeds, out, only_pose) : runSolveRate(bench, poses, out);
   }
   rclcpp::shutdown();
   return rc;
