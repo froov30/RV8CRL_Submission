@@ -58,14 +58,19 @@
     </link>
   </xacro:macro>
 
-  <!-- effort is not published by Mitsubishi and is unused by mock hardware and MoveIt. -->
+  <!-- effort is not published by Mitsubishi. Mock hardware and MoveIt ignore it, so under sim:=mock it
+       stays at the placeholder 50 the benchmark was measured with. Gazebo does not ignore it: at 50 Nm the
+       arm cannot hold its own weight (J2 alone needs 120 Nm static), so it sags. Under sim:=gz the limits
+       come from tools/joint_torques.py, which derives them from this file's own inertials. -->
+  <xacro:property name="effort_limits"
+                  value="${xacro.load_yaml('$(find rv8crl_description)/config/effort_limits.yaml')['effort']}"/>
   <xacro:macro name="rv8crl_joint" params="prefix name parent child xyz axis lower upper velocity">
     <joint name="${prefix}rv8crl_${name}" type="revolute">
       <origin xyz="${xyz}" rpy="0 0 0"/>
       <parent link="${prefix}rv8crl_${parent}"/>
       <child link="${prefix}rv8crl_${child}"/>
       <axis xyz="${axis}"/>
-      <limit effort="50" lower="${lower}" upper="${upper}" velocity="${velocity}"/>
+      <limit effort="${effort_limits['rv8crl_' + name] if sim_mode == 'gz' else 50}" lower="${lower}" upper="${upper}" velocity="${velocity}"/>
     </joint>
   </xacro:macro>
 

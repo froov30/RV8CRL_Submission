@@ -9,6 +9,16 @@
   <xacro:arg name="collision" default="generated"/>
   <xacro:property name="collision_set" value="$(arg collision)"/>
 
+  <!-- Simulator: mock (mock_components/GenericSystem, the benchmark) or gz (Ignition Gazebo physics).
+       mock is the default and its output is byte-identical to the model the committed results were
+       measured on; test_model.py pins its sha256. -->
+  <xacro:arg name="sim" default="mock"/>
+  <xacro:property name="sim_mode" value="$(arg sim)"/>
+  <xacro:if value="${sim_mode not in ('mock', 'gz')}">
+    <xacro:macro name="bad_sim">${xacro.error('sim must be mock or gz, got ' + sim_mode)}</xacro:macro>
+    <xacro:bad_sim/>
+  </xacro:if>
+
   <xacro:include filename="$(find rv8crl_description)/urdf/rv8crl_macro.xacro"/>
   <xacro:include filename="$(find rv8crl_description)/ros2_control/rv8crl.ros2_control.xacro"/>
   <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
@@ -42,5 +52,17 @@
     prefix=""
     gripper_prefix="gripper_"
     initial_positions_file="$(arg initial_positions_file)"/>
+
+  <!-- Under gz, ros2_control runs inside Gazebo: the plugin hosts the controller manager and steps it from
+       the simulation clock, so there is no separate ros2_control_node. This block was the thing the original
+       repository's Gazebo setup was missing, which is why nothing ever moved there. -->
+  <xacro:if value="${sim_mode == 'gz'}">
+    <gazebo>
+      <plugin filename="libign_ros2_control-system.so" name="ign_ros2_control::IgnitionROS2ControlPlugin">
+        <parameters>$(find rv8crl_description)/config/controllers_gz.yaml</parameters>
+        <controller_manager_name>controller_manager</controller_manager_name>
+      </plugin>
+    </gazebo>
+  </xacro:if>
 
 </robot>
