@@ -1,0 +1,92 @@
+# The factory cell, defined once.
+#
+# scripts/make_world.py turns this into worlds/factory_cell.sdf (what Gazebo simulates) and
+# rv8crl_tasks/conveyor_cell.py turns the same file into MoveIt collision objects (what the planner
+# avoids). The original repository kept those two descriptions separately and they disagreed, so the
+# planner and the simulator did not share a world. Everything here is a primitive: no Fuel downloads.
+#
+# FRAME: every pose is in the robot's own base frame, which is also the Gazebo world origin and the
+# MoveIt planning frame. The robot stands on a pedestal, so the floor is at negative z. Keeping one
+# frame everywhere is what makes the two descriptions comparable at all.
+
+frame: world
+
+floor:
+  z: -0.70                  # top of the concrete, i.e. the pedestal height
+  size: [8.0, 8.0, 0.10]
+  colour: [0.42, 0.42, 0.45, 1.0]
+  walkway:                  # painted aisle markings, visual only
+    colour: [0.85, 0.72, 0.15, 1.0]
+    width: 0.12
+    y: [-1.9, 1.9]
+    x_extent: 3.4
+
+pedestal:
+  size: [0.40, 0.40, 0.70]  # top face at z = 0, where the robot base is bolted
+  colour: [0.25, 0.27, 0.30, 1.0]
+
+conveyor:
+  # Infeed belt, running along +x in front of the robot. Parts ride on the belt link, which is driven
+  # by Gazebo's TrackController; the frame and legs are static.
+  y: 0.55
+  belt_top_z: -0.20         # 0.50 m above the floor
+  length: 2.60
+  width: 0.40
+  belt_thickness: 0.04
+  frame_colour: [0.30, 0.34, 0.38, 1.0]
+  belt_colour: [0.10, 0.10, 0.12, 1.0]
+  speed: 0.15               # m/s when running
+  spawn_x: -1.05            # where a new part is dropped onto the belt
+  end_guard_x: 1.20         # parts that reach here were missed
+  legs:
+    size: [0.06, 0.06]
+    x: [-1.10, 0.0, 1.10]
+
+photo_eye:
+  # A through-beam sensor across the belt. The cell node triggers on the part's x, not on a Gazebo
+  # sensor: the beam is drawn so the trigger line is visible, and modelling the optics would add
+  # nothing the metrics measure.
+  x: 0.0
+  colour: [0.90, 0.15, 0.15, 0.55]
+  post_size: [0.05, 0.05, 0.30]
+
+pick:
+  # Where the robot takes the part once the belt has stopped it at the photo eye.
+  approach_height: 0.12     # above the part's top face
+  grip_position: 0.32       # knuckle angle that closes on a 50 mm part without fighting the weld
+
+tote:
+  # Outfeed tote with a 2 x 3 slot grid, on a stand. The robot drops each part into the next free slot.
+  # The height and footprint are set by reach, not taste: with the tool pointing down, the arm reaches to
+  # y = -0.73 at z = -0.30 but only to y = -0.61 at z = -0.39, so a tote on the floor would put its far
+  # slots outside the workspace. test/test_reach.cpp re-checks every slot against the closed-form IK.
+  centre_xy: [0.15, -0.52]
+  floor_z: -0.36             # inner bottom
+  inner: [0.30, 0.36, 0.12]  # usable volume
+  wall: 0.012
+  colour: [0.15, 0.35, 0.65, 1.0]
+  stand_colour: [0.30, 0.32, 0.34, 1.0]
+  slots: [2, 3]              # along x, along y
+  release_height: 0.06       # above the tote floor
+  lift_z: -0.15              # clear of the rim before and after a release
+
+part:
+  size: [0.05, 0.05, 0.10]
+  mass: 0.20
+  friction: 0.9
+  colour: [0.80, 0.45, 0.10, 1.0]
+  spawn_jitter:
+    lateral: 0.04            # +/- m across the belt
+    yaw: 0.5236              # +/- 30 degrees
+
+fence:
+  # Safety fence panels and a light-curtain frame on the open side. Visual and collision, but the
+  # robot never plans near them; they are there so the cell reads as a cell.
+  colour: [0.55, 0.58, 0.60, 0.45]
+  post_colour: [0.30, 0.32, 0.34, 1.0]
+  height: 1.80
+  x: [-1.80, 1.80]
+  y: [-1.50, 1.50]
+  light_curtain:
+    colour: [0.95, 0.65, 0.10, 1.0]
+    x: 1.80

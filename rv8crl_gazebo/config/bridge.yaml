@@ -1,0 +1,58 @@
+# What crosses between ROS 2 and Gazebo Transport, in one place.
+#
+# ros_gz_bridge 0.244 (Humble) takes these only as command-line arguments, not as a config file, so
+# launch/factory.launch.py renders this into the parameter_bridge argv. Keeping the list here rather than
+# inline in the launch file means the cell's interface is readable without reading launch code, and the
+# launch test can assert against it.
+#
+# Deliberately NOT bridged: /tf. Gazebo's dynamic_pose feed is ground truth for every link in the world,
+# and publishing it as /tf would silently overwrite the robot_state_publisher tree that MoveIt plans
+# against with poses derived from a different source. It goes to /gz/poses instead, and the cell node
+# reads part poses from there.
+
+topics:
+  # Simulation time. Everything in the cell runs on use_sim_time, so this has to come first.
+  - ros: /clock
+    gz: /clock
+    ros_type: rosgraph_msgs/msg/Clock
+    gz_type: ignition.msgs.Clock
+    direction: GZ_TO_ROS
+
+  # Belt speed, m/s. TrackController turns this into surface motion on the belt link.
+  - ros: /belt/speed
+    gz: /model/infeed_conveyor/link/belt/track_cmd_vel
+    ros_type: std_msgs/msg/Float64
+    gz_type: ignition.msgs.Double
+    direction: ROS_TO_GZ
+
+  # Grasp: the part name to weld to the gripper, or an empty string to release.
+  - ros: /rv8crl/grasp/command
+    gz: /rv8crl/grasp/command
+    ros_type: std_msgs/msg/String
+    gz_type: ignition.msgs.StringMsg
+    direction: ROS_TO_GZ
+
+  # Grasp outcome: "attached:<part>", "released:<part>", or "rejected:<reason>". The cell node waits for
+  # this rather than assuming the weld took, so a refused grasp is recorded as a miss.
+  - ros: /rv8crl/grasp/state
+    gz: /rv8crl/grasp/state
+    ros_type: std_msgs/msg/String
+    gz_type: ignition.msgs.StringMsg
+    direction: GZ_TO_ROS
+
+  # Ground-truth poses of every link in the world. Used to find the part on the belt (the photo-eye
+  # trigger) and to measure where it actually landed in the tote. Not /tf - see the note above.
+  - ros: /gz/poses
+    gz: /world/factory/dynamic_pose/info
+    ros_type: tf2_msgs/msg/TFMessage
+    gz_type: ignition.msgs.Pose_V
+    direction: GZ_TO_ROS
+
+services:
+  # Spawn and remove parts at run time, so the world itself stays free of them.
+  - ros: /world/factory/create
+    ros_type: ros_gz_interfaces/srv/SpawnEntity
+  - ros: /world/factory/remove
+    ros_type: ros_gz_interfaces/srv/DeleteEntity
+  - ros: /world/factory/set_pose
+    ros_type: ros_gz_interfaces/srv/SetEntityPose

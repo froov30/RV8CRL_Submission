@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rv8crl_gazebo</name>
+  <version>0.1.0</version>
+  <description>
+    Factory cell for the RV-8CRL in Ignition Gazebo Fortress: an infeed conveyor, a photo eye, an
+    outfeed tote, and a grasp system plugin that welds a part to the gripper when it is really between
+    the pads. The world and the MoveIt collision objects are generated from one description,
+    config/factory_cell.yaml, so the planner and the simulator cannot disagree.
+  </description>
+  <maintainer email="asarawala.dhruv.btech2023@sitpune.edu.in">Dhruv Asarawala</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+
+  <depend>rv8crl_analytic_ik</depend>
+  <depend>rv8crl_description</depend>
+
+  <exec_depend>ign_ros2_control</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
+  <exec_depend>position_controllers</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>rv8crl_moveit_config</exec_depend>
+  <exec_depend>rv8crl_tasks</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>launch_testing_ament_cmake</test_depend>
+  <test_depend>launch_testing_ros</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

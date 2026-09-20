@@ -12,18 +12,22 @@ from moveit_configs_utils import MoveItConfigsBuilder
 PIPELINES = ["ompl", "pilz_industrial_motion_planner", "chomp"]
 
 
-def moveit_config(ik: str = "kdl", collision: str = "generated"):
-    """Return MoveItConfigs for arm + gripper on mock hardware.
+def moveit_config(ik: str = "kdl", collision: str = "generated", sim: str = "mock"):
+    """Return MoveItConfigs for arm + gripper.
 
     :param ik: kinematics profile, selects config/kinematics_<ik>.yaml.
     :param collision: arm collision geometry (xacro argument): generated | hull | visual.
+    :param sim: simulator the description is built for: mock | gz. MoveIt itself is indifferent - the
+        two models differ only in the hardware plugin and the joint effort limits, neither of which it
+        reads - but move_group and robot_state_publisher must be handed the same model as Gazebo, or
+        the planning scene is describing a robot that is not the one being simulated.
     """
     description_share = Path(get_package_share_directory("rv8crl_description"))
     kinematics = f"config/kinematics_{ik}.yaml"
     return (
         MoveItConfigsBuilder("rv8crl", package_name="rv8crl_moveit_config")
         .robot_description(file_path=str(description_share / "urdf" / "rv8crl.urdf.xacro"),
-                           mappings={"collision": collision})
+                           mappings={"collision": collision, "sim": sim})
         .robot_description_semantic(file_path="config/rv8crl.srdf")
         .robot_description_kinematics(file_path=kinematics)
         .joint_limits(file_path="config/joint_limits.yaml")
