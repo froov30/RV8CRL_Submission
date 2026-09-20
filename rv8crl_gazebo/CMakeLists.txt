@@ -32,6 +32,8 @@ ament_python_install_package(${PROJECT_NAME})
 
 install(DIRECTORY config launch worlds DESTINATION share/${PROJECT_NAME})
 install(PROGRAMS scripts/make_world.py DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS rv8crl_gazebo/joint_state_filter.py DESTINATION lib/${PROJECT_NAME}
+        RENAME joint_state_filter)
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)

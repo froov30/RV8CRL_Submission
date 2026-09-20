@@ -28,6 +28,7 @@ from rv8crl_moveit_config import moveit_config
 PKG = get_package_share_directory("rv8crl_gazebo")
 DESC = get_package_share_directory("rv8crl_description")
 ARROW = {"GZ_TO_ROS": "[", "ROS_TO_GZ": "]", "BIDIRECTIONAL": "@"}
+FILTERED = "/joint_states_filtered"  # see rv8crl_gazebo/joint_state_filter.py
 
 ARGS = [
     ("headless", "false", "run Gazebo without its GUI (server only)"),
@@ -87,7 +88,13 @@ def launch_setup(context, *_a, **_k):
         output="screen", additional_env=gazebo_environment(),
     )
     rsp = Node(package="robot_state_publisher", executable="robot_state_publisher", output="screen",
-               parameters=[{"robot_description": urdf, "use_sim_time": True}])
+               parameters=[{"robot_description": urdf, "use_sim_time": True}],
+               remappings=[("/joint_states", FILTERED)])
+    # ign_ros2_control publishes the gripper's mimic followers as "<joint>_mimic", which is not a name
+    # in the model. This renames them; everything that reads joint states reads the renamed topic.
+    joint_filter = Node(package="rv8crl_gazebo", executable="joint_state_filter", output="screen",
+                        parameters=[{"input_topic": "/joint_states", "output_topic": FILTERED,
+                                     "use_sim_time": True}])
     spawn = Node(package="ros_gz_sim", executable="create", output="screen",
                  arguments=["-topic", "robot_description", "-name", "rv8crl"],
                  parameters=[{"use_sim_time": True}])
@@ -101,14 +108,16 @@ def launch_setup(context, *_a, **_k):
     controllers = spawner("rv8crl_controller", "robotiq_gripper_controller")
 
     move_group = Node(package="moveit_ros_move_group", executable="move_group", output="screen",
-                      parameters=[config.to_dict(), {"use_sim_time": True}])
+                      parameters=[config.to_dict(), {"use_sim_time": True}],
+                      remappings=[("/joint_states", FILTERED)])
     rviz = Node(package="rviz2", executable="rviz2", output="screen",
                 condition=IfCondition(arg("rviz")),
                 arguments=["-d", os.path.join(get_package_share_directory("rv8crl_moveit_config"),
                                               "rviz", "moveit.rviz")],
                 parameters=[config.robot_description, config.robot_description_semantic,
                             config.robot_description_kinematics, config.planning_pipelines,
-                            config.joint_limits, {"use_sim_time": True}])
+                            config.joint_limits, {"use_sim_time": True}],
+                remappings=[("/joint_states", FILTERED)])
     task_args = ["--parts", arg("parts"), "--seed", arg("seed")]
     if arg("out"):
         task_args += ["--out", arg("out")]
@@ -117,7 +126,7 @@ def launch_setup(context, *_a, **_k):
                 parameters=[config.to_dict(), {"use_sim_time": True}])
 
     return [
-        gz, rsp, bridge_node(), spawn,
+        gz, rsp, joint_filter, bridge_node(), spawn,
         RegisterEventHandler(OnProcessExit(target_action=spawn, on_exit=[jsb])),
         RegisterEventHandler(OnProcessExit(target_action=jsb, on_exit=[controllers])),
         RegisterEventHandler(OnProcessExit(target_action=controllers, on_exit=[move_group, rviz, task])),

@@ -67,7 +67,9 @@
            rv8crl_gazebo/src/grasp_attach_system.cpp for why, and for what it refuses.
            Present only when rv8crl_gazebo is built; Gazebo warns and continues if it is not. -->
       <plugin filename="libgrasp_attach_system.so" name="rv8crl_gazebo::GraspAttachSystem">
-        <gripper_link>gripper_robotiq_85_base_link</gripper_link>
+        <!-- sdformat merges fixed-joint links, so the gripper base link does not survive the
+             URDF->SDF conversion. The flange shares its frame and does survive. -->
+        <gripper_link>rv8crl_hand_flange</gripper_link>
         <knuckle_joint>gripper_robotiq_85_left_knuckle_joint</knuckle_joint>
         <tcp_offset>0.1208</tcp_offset>
         <lateral_tolerance>0.010</lateral_tolerance>

@@ -26,7 +26,8 @@ from pathlib import Path
 
 import numpy as np
 import rclpy
-from moveit_msgs.msg import MoveItErrorCodes
+from moveit_msgs.msg import MoveItErrorCodes, PlanningSceneComponents
+from moveit_msgs.srv import GetPlanningScene
 from rclpy.utilities import remove_ros_args
 from ros_gz_interfaces.srv import DeleteEntity, SpawnEntity
 from ros_gz_interfaces.msg import Entity
@@ -76,6 +77,7 @@ class ConveyorCell(ArmTask):
         self.poses = {}          # model name -> (x, y, z) ground truth, from Gazebo
         self.pose_stamp = {}     # model name -> monotonic time the pose was last seen
         self.grasp_state = None
+        self.landed = {}         # part name -> where it actually came to rest
 
         self.belt = self.create_publisher(Float64, "/belt/speed", 10)
         self.grasp_cmd = self.create_publisher(String, "/rv8crl/grasp/command", 10)
@@ -111,7 +113,28 @@ class ConveyorCell(ArmTask):
             if not client.wait_for_service(timeout_sec=timeout):
                 self.get_logger().error(f"/world/factory {what} service not available")
                 return False
-        return True
+        return self.wait_for_robot_state(timeout)
+
+    def wait_for_robot_state(self, timeout=120.0):
+        """Wait until move_group actually knows where the robot is.
+
+        move_group offers move_action as soon as it starts, before its planning scene monitor has had a
+        joint state from the controllers. Goals sent in that window are rejected outright, which is why
+        the cell used to fail on its very first move to home.
+        """
+        deadline = time.monotonic() + timeout
+        want = set(self.cfg["arm_joints"])
+        while time.monotonic() < deadline:
+            req = GetPlanningScene.Request()
+            req.components.components = PlanningSceneComponents.ROBOT_STATE
+            response = self._call(self.get_scene, req, 10.0)
+            if response is not None:
+                have = set(response.scene.robot_state.joint_state.name)
+                if want <= have:
+                    return True
+            self.spin(0.5)
+        self.get_logger().error("move_group never reported a robot state")
+        return False
 
     # ── cell actions ──────────────────────────────────────────────────────
     def set_belt(self, speed):
@@ -264,15 +287,25 @@ class ConveyorCell(ArmTask):
             ("gripper_open", lambda: self.execute(self.joint_goal(gripper, grip, [open_cmd]))),
             ("approach", lambda: self.execute(self.pose_goal((px, py, above), pick_yaw, OMPL))),
             ("descend", lambda: self.execute(self.pose_goal((px, py, grasp_z), pick_yaw, LIN))),
+            # The scene attach comes BEFORE the fingers close, as in pick_place: while the part is
+            # still a world object, closing the gripper onto it is a collision and the gripper plan
+            # fails outright. Attaching first makes the contact allowed via touch_links. The physical
+            # weld comes after, because the plugin refuses unless the knuckle has actually closed.
+            ("scene_attach", lambda: check(self.attach(name, cfg["gripper"]["touch_links"]))),
             ("gripper_close", lambda: self.execute(self.joint_goal(gripper, grip, [close_cmd]))),
             ("gz_attach", lambda: check(self.gz_grasp(name))),
-            ("scene_attach", lambda: check(self.attach(name, cfg["gripper"]["touch_links"]))),
             ("lift", lambda: self.execute(self.pose_goal((px, py, above), pick_yaw, LIN))),
             ("transfer", lambda: self.execute(self.pose_goal((sx, sy, lift_z), 0.0, OMPL))),
             ("place", lambda: self.execute(self.pose_goal((sx, sy, release_z), 0.0, LIN))),
+            # Open the fingers while the part is still attached, as in pick_place. Detaching first
+            # turns the part back into a world obstacle sitting between the pads, and the gripper plan
+            # is then a collision with it.
+            ("gripper_release", lambda: self.execute(self.joint_goal(gripper, grip, [open_cmd]))),
             ("gz_release", lambda: check(self.gz_release())),
             ("scene_detach", lambda: check(self.detach(name))),
-            ("gripper_release", lambda: self.execute(self.joint_goal(gripper, grip, [open_cmd]))),
+            # Put the part in the planning scene where it actually came to rest, so the next part is
+            # planned around the tray as it really is rather than as it was predicted to be.
+            ("reseat", lambda: check(self.reseat(name, part["size"]))),
             ("retreat", lambda: self.execute(self.pose_goal((sx, sy, lift_z), 0.0, LIN))),
             ("home", lambda: self.execute(self.joint_goal(arm, cfg["arm_joints"], cfg["home"]))),
         ]
@@ -289,10 +322,9 @@ class ConveyorCell(ArmTask):
                 return result
         result["cycle_s"] = (self.get_clock().now() - cycle_start).nanoseconds / 1e9
 
-        # Where did it actually land? Measured after it has settled in the tote, so a part that bounces
-        # out is not counted as placed.
-        self.spin(1.5)
-        final = self.wait_until_settled(name)
+        # Where did it actually land? Measured during the reseat step above, after it settled, so a
+        # part that bounces out of the tray is not counted as placed.
+        final = self.landed.get(name)
         if final is not None:
             result["placement_error_m"] = math.dist(final[:2], (sx, sy))
             result["in_tote"] = int(self.inside_tote(final))
@@ -302,6 +334,28 @@ class ConveyorCell(ArmTask):
         log.info(f"{name}: cycle {result['cycle_s']:.2f} s, placement error "
                  f"{result['placement_error_m'] * 1000:.0f} mm, in tote {bool(result['in_tote'])}")
         return result
+
+    def go_home(self, attempts=3):
+        """Move to home, retrying: the first goal after bringup can still be rejected."""
+        for attempt in range(attempts):
+            code = self.execute(self.joint_goal(self.cfg["groups"]["arm"], self.cfg["arm_joints"],
+                                                self.cfg["home"]))
+            if code == SUCCESS:
+                return True
+            self.get_logger().warning(f"home move rejected (error_code={code}), attempt {attempt + 1}")
+            self.spin(3.0)
+        self.get_logger().error("could not reach the home pose")
+        return False
+
+    def reseat(self, name, size):
+        """Re-add the part to the planning scene at the pose Gazebo says it settled into."""
+        self.spin(1.0)
+        resting = self.wait_until_settled(name)
+        if resting is None:
+            return False
+        self.landed[name] = resting
+        return self.remove_object(name) and self.add_objects(
+            [box_object(name, size, resting, 0.0, self.base)])
 
     def inside_tote(self, xyz):
         tote = self.cell["tote"]
@@ -361,8 +415,7 @@ def main(argv=None):
             node.get_logger().error("could not build the planning scene")
             return 1
         node.set_belt(0.0)
-        if node.execute(node.joint_goal(cfg["groups"]["arm"], cfg["arm_joints"], cfg["home"])) != SUCCESS:
-            node.get_logger().error("could not reach the home pose")
+        if not node.go_home():
             return 1
 
         rng = np.random.default_rng(args.seed)

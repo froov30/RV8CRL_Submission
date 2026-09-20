@@ -278,12 +278,12 @@
         </visual>
       </link>
       <link name="wall_px">
-        <pose>0.306 -0.52 -0.3 0 0 0</pose>
+        <pose>0.306 -0.52 -0.32999999999999996 0 0 0</pose>
         <collision name="wall_px_collision">
-          <geometry><box><size>0.012 0.384 0.12</size></box></geometry>
+          <geometry><box><size>0.012 0.384 0.06</size></box></geometry>
         </collision>
         <visual name="wall_px_visual">
-          <geometry><box><size>0.012 0.384 0.12</size></box></geometry>
+          <geometry><box><size>0.012 0.384 0.06</size></box></geometry>
           <material>
             <ambient>0.075 0.175 0.325 1.0</ambient>
             <diffuse>0.15 0.35 0.65 1.0</diffuse>
@@ -292,12 +292,12 @@
         </visual>
       </link>
       <link name="wall_nx">
-        <pose>-0.006000000000000005 -0.52 -0.3 0 0 0</pose>
+        <pose>-0.006000000000000005 -0.52 -0.32999999999999996 0 0 0</pose>
         <collision name="wall_nx_collision">
-          <geometry><box><size>0.012 0.384 0.12</size></box></geometry>
+          <geometry><box><size>0.012 0.384 0.06</size></box></geometry>
         </collision>
         <visual name="wall_nx_visual">
-          <geometry><box><size>0.012 0.384 0.12</size></box></geometry>
+          <geometry><box><size>0.012 0.384 0.06</size></box></geometry>
           <material>
             <ambient>0.075 0.175 0.325 1.0</ambient>
             <diffuse>0.15 0.35 0.65 1.0</diffuse>
@@ -306,12 +306,12 @@
         </visual>
       </link>
       <link name="wall_py">
-        <pose>0.15 -0.334 -0.3 0 0 0</pose>
+        <pose>0.15 -0.334 -0.32999999999999996 0 0 0</pose>
         <collision name="wall_py_collision">
-          <geometry><box><size>0.324 0.012 0.12</size></box></geometry>
+          <geometry><box><size>0.324 0.012 0.06</size></box></geometry>
         </collision>
         <visual name="wall_py_visual">
-          <geometry><box><size>0.324 0.012 0.12</size></box></geometry>
+          <geometry><box><size>0.324 0.012 0.06</size></box></geometry>
           <material>
             <ambient>0.075 0.175 0.325 1.0</ambient>
             <diffuse>0.15 0.35 0.65 1.0</diffuse>
@@ -320,12 +320,12 @@
         </visual>
       </link>
       <link name="wall_ny">
-        <pose>0.15 -0.706 -0.3 0 0 0</pose>
+        <pose>0.15 -0.706 -0.32999999999999996 0 0 0</pose>
         <collision name="wall_ny_collision">
-          <geometry><box><size>0.324 0.012 0.12</size></box></geometry>
+          <geometry><box><size>0.324 0.012 0.06</size></box></geometry>
         </collision>
         <visual name="wall_ny_visual">
-          <geometry><box><size>0.324 0.012 0.12</size></box></geometry>
+          <geometry><box><size>0.324 0.012 0.06</size></box></geometry>
           <material>
             <ambient>0.075 0.175 0.325 1.0</ambient>
             <diffuse>0.15 0.35 0.65 1.0</diffuse>

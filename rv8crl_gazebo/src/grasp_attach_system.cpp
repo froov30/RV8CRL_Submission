@@ -135,8 +135,7 @@ private:
       Report("rejected:already_holding:" + held_);
       return;
     }
-    const Entity gripper = ecm.EntityByComponents(components::Name(gripper_link_name_), components::Link(),
-                                                  components::ParentEntity(model_.Entity()));
+    const Entity gripper = model_.LinkByName(ecm, gripper_link_name_);
     if (gripper == kNullEntity)
     {
       Report("rejected:no_gripper_link:" + gripper_link_name_);
@@ -187,10 +186,9 @@ private:
     Report("attached:" + part_name);
   }
 
-  double KnucklePosition(const EntityComponentManager& ecm) const
+  double KnucklePosition(EntityComponentManager& ecm)
   {
-    const Entity joint = ecm.EntityByComponents(components::Name(knuckle_joint_name_), components::Joint(),
-                                                components::ParentEntity(model_.Entity()));
+    const Entity joint = model_.JointByName(ecm, knuckle_joint_name_);
     if (joint == kNullEntity)
       return 0.0;
     const auto* pos = ecm.Component<components::JointPosition>(joint);
@@ -201,7 +199,11 @@ private:
   Entity joint_entity_{ kNullEntity };
   std::string held_;
 
-  std::string gripper_link_name_{ "gripper_robotiq_85_base_link" };
+  // The flange, not the gripper base: sdformat collapses fixed-joint links when it converts the
+  // URDF, so gripper_robotiq_85_base_link does not exist in Gazebo - it is merged into the link
+  // above it. The two share a frame (the gripper is mounted at the flange origin), and the URDF
+  // measures the TCP 0.1208 m from the flange, so the offset below is unchanged.
+  std::string gripper_link_name_{ "rv8crl_hand_flange" };
   std::string knuckle_joint_name_{ "gripper_robotiq_85_left_knuckle_joint" };
   double tcp_offset_{ 0.1208 };   // gripper base -> pad midpoint, measured by tools/measure_tcp.py
   double lateral_tol_{ 0.010 };

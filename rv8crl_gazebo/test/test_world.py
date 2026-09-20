@@ -154,3 +154,27 @@ def test_slot_centres_are_unique_and_inside_the_tote(cfg):
     for x, y in slots:
         assert abs(x - cx) + px / 2 <= ix / 2, f"slot {x},{y} overhangs the tote in x"
         assert abs(y - cy) + py / 2 <= iy / 2, f"slot {x},{y} overhangs the tote in y"
+
+
+GRASP_OFFSET_Z = 0.030  # rv8crl_tasks/config/conveyor_cell.yaml; the TCP sits this far above the part
+ATTACHED_OBJECT_PADDING = 0.01  # MoveIt's default padding, applied to attached objects too
+
+
+def test_release_and_lift_heights_account_for_the_hanging_part(cfg):
+    """The part hangs below the TCP, and the tote heights are TCP heights.
+
+    Forgetting the offset put the part 20 mm through the tote floor, and every place motion came back
+    as INVALID_MOTION_PLAN.
+    """
+    tote, part = cfg["tote"], cfg["part"]
+    below_tcp = GRASP_OFFSET_Z + part["size"][2] / 2
+    floor, rim = tote["floor_z"], tote["floor_z"] + tote["inner"][2]
+
+    # The clearance has to beat MoveIt's default padding on attached objects, or the release pose is
+    # reported as a collision with the tray floor even though the geometry does not overlap.
+    release_bottom = floor + tote["release_height"] - below_tcp
+    assert release_bottom - floor > ATTACHED_OBJECT_PADDING, "the release pose collides with the tray floor"
+    assert release_bottom - floor < 0.05, "the part is dropped from too high to land in its slot"
+
+    lift_bottom = tote["lift_z"] - below_tcp
+    assert lift_bottom > rim, "the part would clip the tote rim on the way in or out"

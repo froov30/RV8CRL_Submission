@@ -62,13 +62,24 @@ tote:
   # slots outside the workspace. test/test_reach.cpp re-checks every slot against the closed-form IK.
   centre_xy: [0.15, -0.52]
   floor_z: -0.36             # inner bottom
-  inner: [0.30, 0.36, 0.12]  # usable volume
+  # A shallow tray, not a deep tote. At 0.12 deep the gripper had to descend 30 mm below the rim to
+  # release, and its body - far wider than the 50 mm part - fouled the side walls on the outer slots:
+  # those places came back as PLANNING_FAILED while the innermost slot succeeded. At 0.06 the rim sits
+  # at -0.30 and the gripper stays above it, with the part still released 10 mm above the tray floor.
+  inner: [0.30, 0.36, 0.06]  # usable volume
   wall: 0.012
   colour: [0.15, 0.35, 0.65, 1.0]
   stand_colour: [0.30, 0.32, 0.34, 1.0]
   slots: [2, 3]              # along x, along y
-  release_height: 0.06       # above the tote floor
-  lift_z: -0.15              # clear of the rim before and after a release
+  # TCP height above the tray floor at release. The part hangs below the TCP: 30 mm of grasp offset
+  # (the task grips below the part's top face) plus its 50 mm half-height, so the part's underside is
+  # 80 mm below the TCP. At 0.06 the part was 20 mm *through* the floor; at 0.09 it cleared by 10 mm and
+  # MoveIt still called it a collision, because an attached object carries the 10 mm default padding and
+  # that consumed the whole gap. 0.11 leaves 30 mm, and the part drops the last 30 mm.
+  release_height: 0.11
+  # Clear of the rim before and after a release: the rim is at floor_z + inner_z, and the part's
+  # underside must pass above it.
+  lift_z: -0.13
 
 part:
   size: [0.05, 0.05, 0.10]
