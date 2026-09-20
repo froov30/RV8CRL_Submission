@@ -25,10 +25,11 @@ def render_link(b):
     sx, sy, sz = b.size
     surface = ""
     if b.mu is not None:
+        fdir = (f"\n            <fdir1>{b.fdir1[0]} {b.fdir1[1]} {b.fdir1[2]}</fdir1>"
+                if b.fdir1 is not None else "")
         surface = f"""
           <surface><friction><ode>
-            <mu>{b.mu[0]}</mu><mu2>{b.mu[1]}</mu2>
-            <fdir1>{b.fdir1[0]} {b.fdir1[1]} {b.fdir1[2]}</fdir1>
+            <mu>{b.mu[0]}</mu><mu2>{b.mu[1]}</mu2>{fdir}
           </ode></friction></surface>"""
     coll = f"""
         <collision name="{b.name}_collision">
@@ -56,12 +57,14 @@ def build(cfg):
 
     rendered = []
     for name, group in models.items():
-        # The belt does not move; TrackController drags whatever rests on it, which is what a belt does.
-        # Friction is anisotropic, high along the travel direction, following Gazebo's conveyor example.
+        # The belt link does not move; the system drags whatever rests on it, by tangential friction.
+        # Gazebo's own TrackController is meant for this but does not work with a static belt - see the
+        # header of src/conveyor_system.cpp for what was measured.
         plugins = f"""
-      <plugin filename="libignition-gazebo-track-controller-system.so"
-              name="ignition::gazebo::systems::TrackController">
+      <plugin filename="libconveyor_system.so" name="rv8crl_gazebo::ConveyorSystem">
         <link>{cellmod.BELT_LINK}</link>
+        <direction>1 0 0</direction>
+        <mu>2.0</mu>
       </plugin>""" if name == cellmod.BELT_MODEL else ""
         rendered.append(f"""
     <model name="{name}">

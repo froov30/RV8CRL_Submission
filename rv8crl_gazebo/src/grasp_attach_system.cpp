@@ -7,7 +7,7 @@
 //
 // What keeps that honest is that the weld is refused unless the part is actually where a grasped part
 // would be. The plugin checks, in the TCP frame, that the part centre is within <lateral_tolerance> of
-// the gripper axis and <axial_tolerance> of the pad midpoint, and that the knuckle has closed past
+// the gripper axis and <axial_tolerance> of <axial_offset> along it, and that the knuckle has closed past
 // <min_knuckle>. A mistimed or badly placed pick is therefore reported as a miss rather than silently
 // succeeding, which is the failure mode the cell metrics are supposed to catch.
 //
@@ -59,6 +59,7 @@ public:
     tcp_offset_ = sdf->Get<double>("tcp_offset", tcp_offset_).first;
     lateral_tol_ = sdf->Get<double>("lateral_tolerance", lateral_tol_).first;
     axial_tol_ = sdf->Get<double>("axial_tolerance", axial_tol_).first;
+    axial_offset_ = sdf->Get<double>("axial_offset", axial_offset_).first;
     min_knuckle_ = sdf->Get<double>("min_knuckle", min_knuckle_).first;
     const auto command_topic = sdf->Get<std::string>("command_topic", "/rv8crl/grasp/command").first;
     const auto state_topic = sdf->Get<std::string>("state_topic", "/rv8crl/grasp/state").first;
@@ -169,10 +170,14 @@ private:
     const math::Pose3d tcp(gripper_pose * math::Pose3d(0, 0, tcp_offset_, 0, 0, 0));
     const auto in_tcp = tcp.Inverse() * part_pose;
     const double lateral = std::hypot(in_tcp.Pos().X(), in_tcp.Pos().Y());
-    const double axial = std::abs(in_tcp.Pos().Z());
+    // The pads do not close on the part's centre: the task grasps below the part's top face so the
+    // gripper base clears it, which puts the centre <axial_offset> further along the tool axis than the
+    // pad midpoint. The tolerance is about that offset, not about zero.
+    const double axial = std::abs(in_tcp.Pos().Z() - axial_offset_);
     if (lateral > lateral_tol_ || axial > axial_tol_)
     {
-      Report("rejected:not_between_pads:lateral=" + std::to_string(lateral) + ":axial=" + std::to_string(axial));
+      Report("rejected:not_between_pads:lateral=" + std::to_string(lateral) +
+             ":axial=" + std::to_string(axial));
       return;
     }
 
@@ -201,6 +206,7 @@ private:
   double tcp_offset_{ 0.1208 };   // gripper base -> pad midpoint, measured by tools/measure_tcp.py
   double lateral_tol_{ 0.010 };
   double axial_tol_{ 0.015 };
+  double axial_offset_{ 0.030 };  // task grasp offset: TCP sits this far above the part centre
   double min_knuckle_{ 0.25 };
 
   transport::Node node_;

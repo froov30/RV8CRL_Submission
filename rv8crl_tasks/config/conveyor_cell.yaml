@@ -1,0 +1,42 @@
+# Conveyor cell task parameters. The CELL itself (conveyor, tote, part, photo eye) is not here: it comes
+# from rv8crl_gazebo/config/factory_cell.yaml, which also generates the Gazebo world. Only how the robot
+# is driven lives in this file.
+frames:
+  base: world
+  tcp: rv8crl_tcp
+groups:
+  arm: arm
+  gripper: gripper
+arm_joints: [rv8crl_joint_1, rv8crl_joint_2, rv8crl_joint_3, rv8crl_joint_4, rv8crl_joint_5, rv8crl_joint_6]
+gripper_joint: gripper_robotiq_85_left_knuckle_joint
+
+home: [0.0, 0.0, 1.5708, 0.0, 1.5708, 0.0]  # SRDF group_state "home"
+
+# TCP height above the part's centre when grasping: the same 20 mm below the part's top face that
+# pick_place.py uses, because the open gripper's base link reaches 30.8 mm above the TCP and a deeper
+# grasp collides with the part. grasp_attach_system.cpp is told the same number as <axial_offset>, so the
+# weld is refused if the arm is not actually at this offset.
+grasp_offset_z: 0.030
+
+gripper:
+  open: 0.0
+  # The closing angle is in the cell description (pick.grip_position), not here: it depends on the part
+  # width, which is a property of the cell.
+  touch_links:
+    - gripper_robotiq_85_base_link
+    - gripper_robotiq_85_left_knuckle_link
+    - gripper_robotiq_85_right_knuckle_link
+    - gripper_robotiq_85_left_inner_knuckle_link
+    - gripper_robotiq_85_right_inner_knuckle_link
+    - gripper_robotiq_85_left_finger_link
+    - gripper_robotiq_85_right_finger_link
+    - gripper_robotiq_85_left_finger_tip_link
+    - gripper_robotiq_85_right_finger_tip_link
+
+# Gazebo runs slower than real time on a 4-core laptop, so the per-step budget is larger than the mock
+# task's; a step that takes this long has genuinely failed rather than merely been slow.
+velocity_scaling: 0.5
+acceleration_scaling: 0.5
+planning_time: 5.0
+planning_attempts: 5
+step_timeout: 120.0

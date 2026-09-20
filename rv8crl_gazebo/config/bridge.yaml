@@ -18,9 +18,10 @@ topics:
     gz_type: ignition.msgs.Clock
     direction: GZ_TO_ROS
 
-  # Belt speed, m/s. TrackController turns this into surface motion on the belt link.
+  # Belt speed, m/s. rv8crl_gazebo::ConveyorSystem turns this into tangential friction on whatever is
+  # resting on the belt.
   - ros: /belt/speed
-    gz: /model/infeed_conveyor/link/belt/track_cmd_vel
+    gz: /model/infeed_conveyor/link/belt/speed
     ros_type: std_msgs/msg/Float64
     gz_type: ignition.msgs.Double
     direction: ROS_TO_GZ

@@ -3,7 +3,8 @@
 <package format="3">
   <name>rv8crl_tasks</name>
   <version>0.2.0</version>
-  <description>Seeded pick-and-place task for the RV-8CRL + Robotiq 2F-85, with a launch test.</description>
+  <description>Pick-and-place on mock hardware and the conveyor cell in Gazebo, for the RV-8CRL +
+    Robotiq 2F-85. Both drive the arm through the shared MoveGroup client in motion.py.</description>
   <maintainer email="dhruvasarawalatt@gmail.com">Dhruv Asarawala</maintainer>
   <license>Apache-2.0</license>
 
@@ -15,6 +16,11 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
+  <!-- conveyor_cell only: spawning parts and reading Gazebo's ground-truth poses. -->
+  <exec_depend>ros_gz_interfaces</exec_depend>
+  <exec_depend>rv8crl_gazebo</exec_depend>
 
   <test_depend>launch_testing</test_depend>
   <test_depend>launch_testing_ros</test_depend>

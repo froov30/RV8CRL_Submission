@@ -89,8 +89,7 @@
         <collision name="belt_collision">
           <geometry><box><size>2.6 0.4 0.04</size></box></geometry>
           <surface><friction><ode>
-            <mu>0.7</mu><mu2>150.0</mu2>
-            <fdir1>0 1 0</fdir1>
+            <mu>0.0</mu><mu2>0.0</mu2>
           </ode></friction></surface>
         </collision>
         <visual name="belt_visual">
@@ -214,9 +213,10 @@
           </material>
         </visual>
       </link>
-      <plugin filename="libignition-gazebo-track-controller-system.so"
-              name="ignition::gazebo::systems::TrackController">
+      <plugin filename="libconveyor_system.so" name="rv8crl_gazebo::ConveyorSystem">
         <link>belt</link>
+        <direction>1 0 0</direction>
+        <mu>2.0</mu>
       </plugin>
     </model>
     <model name="photo_eye">

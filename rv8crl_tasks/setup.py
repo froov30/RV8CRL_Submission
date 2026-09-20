@@ -17,8 +17,11 @@ setup(
     zip_safe=True,
     maintainer="Dhruv Asarawala",
     maintainer_email="dhruvasarawalatt@gmail.com",
-    description="Seeded pick-and-place task for the RV-8CRL + Robotiq 2F-85.",
+    description="Seeded pick-and-place and conveyor-cell tasks for the RV-8CRL + Robotiq 2F-85.",
     license="Apache-2.0",
     tests_require=["pytest"],
-    entry_points={"console_scripts": ["pick_place = rv8crl_tasks.pick_place:main"]},
+    entry_points={"console_scripts": [
+        "pick_place = rv8crl_tasks.pick_place:main",
+        "conveyor_cell = rv8crl_tasks.conveyor_cell:main",
+    ]},
 )

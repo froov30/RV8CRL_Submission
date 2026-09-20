@@ -62,6 +62,21 @@
         <parameters>$(find rv8crl_description)/config/controllers_gz.yaml</parameters>
         <controller_manager_name>controller_manager</controller_manager_name>
       </plugin>
+      <!-- Grasping. The fingers closing on a part is simulated; the part staying in the gripper is a
+           fixed joint, created only when the part really is between the pads. See
+           rv8crl_gazebo/src/grasp_attach_system.cpp for why, and for what it refuses.
+           Present only when rv8crl_gazebo is built; Gazebo warns and continues if it is not. -->
+      <plugin filename="libgrasp_attach_system.so" name="rv8crl_gazebo::GraspAttachSystem">
+        <gripper_link>gripper_robotiq_85_base_link</gripper_link>
+        <knuckle_joint>gripper_robotiq_85_left_knuckle_joint</knuckle_joint>
+        <tcp_offset>0.1208</tcp_offset>
+        <lateral_tolerance>0.010</lateral_tolerance>
+        <axial_tolerance>0.015</axial_tolerance>
+        <!-- The task grasps 20 mm below the part's top face, so the part centre sits this
+             far past the pad midpoint along the tool axis. -->
+        <axial_offset>0.030</axial_offset>
+        <min_knuckle>0.25</min_knuckle>
+      </plugin>
     </gazebo>
   </xacro:if>
 

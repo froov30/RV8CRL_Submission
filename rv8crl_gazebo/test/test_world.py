@@ -88,13 +88,27 @@ def test_planning_scene_is_a_subset_of_the_collision_geometry(cfg):
     assert any(name.startswith("infeed_conveyor__") for name in planner)
 
 
-def test_belt_is_driven_by_the_track_controller(world):
+def test_belt_is_driven_by_the_conveyor_system(world):
     belt = world.find(f"model[@name='{cellmod.BELT_MODEL}']")
     assert belt is not None
     plugin = belt.find("plugin")
-    assert plugin is not None, "the conveyor has no TrackController; the belt would never move"
-    assert "track-controller" in plugin.get("filename")
+    assert plugin is not None, "the conveyor has no drive system; the belt would never move"
+    assert "conveyor_system" in plugin.get("filename")
     assert plugin.find("link").text == cellmod.BELT_LINK
+
+
+def test_belt_contact_friction_is_left_to_the_conveyor_system(cfg, world):
+    """The belt surface must stay near-frictionless.
+
+    ConveyorSystem supplies the belt's tangential friction itself. Giving the contact its own friction
+    as well counts it twice, and the part is then pinned to the belt instead of carried: with Gazebo's
+    conveyor-example values the plugin's force moved a 0.2 kg part by 4 um in ten seconds.
+    """
+    belt = world.find(f"model[@name='{cellmod.BELT_MODEL}']/link[@name='{cellmod.BELT_LINK}']")
+    friction = belt.find("collision/surface/friction/ode")
+    assert friction is not None, "the belt has no explicit friction, so it inherits Gazebo's default"
+    for axis in ("mu", "mu2"):
+        assert float(friction.find(axis).text) <= 0.05, f"belt {axis} would fight the conveyor system"
 
 
 def test_world_has_the_systems_the_cell_needs(world):

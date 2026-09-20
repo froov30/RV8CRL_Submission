@@ -12,9 +12,27 @@ from pathlib import Path
 
 import yaml
 
-DEFAULT_CELL = Path(__file__).resolve().parent.parent / "config" / "factory_cell.yaml"
 BELT_MODEL = "infeed_conveyor"
 BELT_LINK = "belt"
+
+
+def _default_cell():
+    """config/factory_cell.yaml, whether this module is imported from the source tree or an install.
+
+    Installed, the module lives under lib/python3.10/site-packages and the config under share/, so the
+    source-relative path does not resolve; look the package up through ament first.
+    """
+    try:
+        from ament_index_python.packages import get_package_share_directory
+        share = Path(get_package_share_directory("rv8crl_gazebo")) / "config" / "factory_cell.yaml"
+        if share.exists():
+            return share
+    except Exception:  # not built, or no ament index: fall back to the source tree
+        pass
+    return Path(__file__).resolve().parent.parent / "config" / "factory_cell.yaml"
+
+
+DEFAULT_CELL = _default_cell()
 
 
 @dataclass(frozen=True)
@@ -77,8 +95,13 @@ def boxes(cfg):
 
     belt_z = conv["belt_top_z"] - conv["belt_thickness"] / 2
     frame_z = belt_z - conv["belt_thickness"] / 2 - 0.03
+    # Near-frictionless contact ON PURPOSE. ConveyorSystem supplies the belt's tangential friction
+    # itself - both the drag that carries a part and the braking that stops one when the belt stops - so
+    # leaving the contact its own friction as well would count it twice. With Gazebo's conveyor-example
+    # values (mu 0.7, mu2 150 along travel) the contact simply glues the part to the belt: the plugin
+    # applies its 0.6 N and the part does not move at all.
     out.append(Box(BELT_MODEL, BELT_LINK, (conv["length"], conv["width"], conv["belt_thickness"]),
-                   (0, conv["y"], belt_z), tuple(conv["belt_colour"]), mu=(0.7, 150.0), fdir1=(0, 1, 0)))
+                   (0, conv["y"], belt_z), tuple(conv["belt_colour"]), mu=(0.0, 0.0)))
     out.append(Box(BELT_MODEL, "frame_rail", (conv["length"], conv["width"] + 0.08, 0.06),
                    (0, conv["y"], frame_z), tuple(conv["frame_colour"])))
     out.append(Box(BELT_MODEL, "end_guard", (0.03, conv["width"], 0.12),

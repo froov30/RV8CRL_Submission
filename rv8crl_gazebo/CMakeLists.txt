@@ -18,13 +18,15 @@ find_package(ignition-plugin1 REQUIRED COMPONENTS register)
 find_package(ignition-transport11 REQUIRED)
 find_package(ignition-msgs8 REQUIRED)
 
-add_library(grasp_attach_system SHARED src/grasp_attach_system.cpp)
-target_link_libraries(grasp_attach_system
-  ignition-gazebo6::ignition-gazebo6
-  ignition-plugin1::register
-  ignition-transport11::ignition-transport11
-  ignition-msgs8::ignition-msgs8)
-install(TARGETS grasp_attach_system DESTINATION lib)
+foreach(system grasp_attach_system conveyor_system)
+  add_library(${system} SHARED src/${system}.cpp)
+  target_link_libraries(${system}
+    ignition-gazebo6::ignition-gazebo6
+    ignition-plugin1::register
+    ignition-transport11::ignition-transport11
+    ignition-msgs8::ignition-msgs8)
+  install(TARGETS ${system} DESTINATION lib)
+endforeach()
 
 ament_python_install_package(${PROJECT_NAME})
 
