@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>rv8crl_gazebo</name>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <description>
     Factory cell for the RV-8CRL in Ignition Gazebo Fortress: an infeed conveyor, a photo eye, an
     outfeed tote, and a grasp system plugin that welds a part to the gripper when it is really between

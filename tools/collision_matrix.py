@@ -13,7 +13,7 @@ plus one rule Setup Assistant cannot know about:
 
 Samples draw arm joints uniformly within limits and the gripper leader joint
 uniformly over its range (mimic joints follow). Writes the pair list into
-rv8crl_moveit_config/config/rv8crl.srdf between the generated markers and a
+source/rv8crl_moveit_config/config/rv8crl.srdf between the generated markers and a
 per-pair report to results/model/collision_matrix.csv.
 """
 import argparse

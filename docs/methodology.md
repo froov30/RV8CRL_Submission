@@ -30,7 +30,7 @@ whether the tree was dirty, quick/full, parallel jobs), the raw CSVs and logs, a
   Never (0 hits), as MoveIt Setup Assistant does (`tools/collision_matrix.py`, per-pair rates in
   `results/model/collision_matrix.csv`).
 
-## 2. Scenes and queries (`rv8crl_bench/scenes/v1`, seed 0)
+## 2. Scenes and queries (`source/rv8crl_bench/scenes/v1`, seed 0)
 
 `generate_scenes --seed 0 --scenes 50`, committed so the query set cannot drift:
 
@@ -124,7 +124,7 @@ successes at fractions 0.01, 0.005, 0.002 and 0.0005.
 | M9 | Jerk integral | Σ‖q⃛‖² Δt with a 5-point third difference on the 1 kHz TOTG output. TOTG profiles have acceleration steps, so the value depends on the sampling rate; compare between planners only |
 | M10 | Minimum clearance | minimum robot-to-scene distance (FCL, unpadded collision geometry, ACM applied) over the path sampled at 2° steps |
 | M11a | Repeatability | per query, coefficient of variation of planning time and joint path length across successful repeats; median over queries |
-| M11b | Determinism | `rv8crl_bench/test/test_determinism.py`: two runs of 10 queries × RRTConnect × 2 repeats × joint goals give identical CSVs after dropping `plan_time_s` |
+| M11b | Determinism | `source/rv8crl_bench/test/test_determinism.py`: two runs of 10 queries × RRTConnect × 2 repeats × joint goals give identical CSVs after dropping `plan_time_s` |
 
 ### Determinism, and where it stops
 
@@ -160,7 +160,7 @@ planner thread varies between runs. Pose-goal results are repeatable only statis
 
 ## 5. Pick-and-place (M13)
 
-`launch_test rv8crl_tasks/test/test_pick_place_launch.py runs:=50 seed:=0` on the mock-hardware demo:
+`launch_test source/rv8crl_tasks/test/test_pick_place_launch.py runs:=50 seed:=0` on the mock-hardware demo:
 object poses sampled uniformly on the table (x 0.45–0.65 m, y ±0.20 m, any yaw) from seeds 0–49. A run
 succeeds only if every step succeeds, including the planning-scene checks that the object is attached after
 the lift and detached after the release. Cycle time: approach start → final home, velocity/acceleration

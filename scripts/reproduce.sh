@@ -70,7 +70,7 @@ colcon test-result --test-result-base build/rv8crl_description/test_results >> "
 python3 - "$RUN" <<'PY'
 import csv, re, sys, yaml
 run = sys.argv[1]
-inertials = yaml.safe_load(open("rv8crl_description/config/inertials.yaml"))
+inertials = yaml.safe_load(open("source/rv8crl_description/config/inertials.yaml"))
 rows = list(csv.DictReader(open("results/model/collision_meshes.csv")))
 log = open(f"{run}/raw/model_tests.log").read()
 summary = re.findall(r"Summary: (\d+) tests, (\d+) errors, (\d+) failures", log)  # colcon test-result
@@ -102,7 +102,7 @@ if run_stage task; then
 echo "== M13 pick-and-place"
 for IK in kdl analytic; do
   OUT=$([ $IK = kdl ] && echo task.csv || echo task_analytic.csv)
-  launch_test rv8crl_tasks/test/test_pick_place_launch.py runs:=$TASK_RUNS seed:=0 ik:=$IK out:=$PWD/$RUN/$OUT \
+  launch_test source/rv8crl_tasks/test/test_pick_place_launch.py runs:=$TASK_RUNS seed:=0 ik:=$IK out:=$PWD/$RUN/$OUT \
     > "$RUN/raw/task_$IK.log" 2>&1 || true
   grep -h "pick_place:" "$RUN/raw/task_$IK.log" | tail -1 || true
 done
@@ -150,11 +150,11 @@ fi
 
 if run_stage m16; then
 echo "== M16 failures vs manipulability"
-python3 rv8crl_bench/scripts/workspace_analysis.py --results "$RUN" --seed 0 > "$RUN/raw/manipulability.log" 2>&1
+python3 source/rv8crl_bench/scripts/workspace_analysis.py --results "$RUN" --seed 0 > "$RUN/raw/manipulability.log" 2>&1
 fi
 
 if run_stage report; then
 echo "== report"
-python3 rv8crl_bench/report/make_report.py --results "$RUN"
+python3 source/rv8crl_bench/report/make_report.py --results "$RUN"
 echo "done: $RUN/summary.md"
 fi

@@ -1,0 +1,16 @@
+# Workspace-level tool configuration. This is not an installable Python distribution: the packages under
+# source/ are ROS 2 packages, built by colcon and described by their own package.xml and setup.py.
+#
+# It exists so that `python3 -m pytest` from the repository root finds the same tests colcon runs, which
+# is the fast way to iterate on one test file without a full colcon test cycle.
+
+[tool.pytest.ini_options]
+testpaths = ["source"]
+python_files = ["test_*.py"]
+# launch_test files are driven by launch_testing, not by plain pytest: collecting them here would start
+# a simulator from inside a unit-test run.
+addopts = "--ignore-glob=*_launch.py -q"
+filterwarnings = [
+    # setuptools deprecation noise from ament_python packages, which nothing here can fix.
+    "ignore::DeprecationWarning:setuptools.*",
+]

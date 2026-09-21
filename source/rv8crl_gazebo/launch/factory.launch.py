@@ -112,8 +112,7 @@ def launch_setup(context, *_a, **_k):
                       remappings=[("/joint_states", FILTERED)])
     rviz = Node(package="rviz2", executable="rviz2", output="screen",
                 condition=IfCondition(arg("rviz")),
-                arguments=["-d", os.path.join(get_package_share_directory("rv8crl_moveit_config"),
-                                              "rviz", "moveit.rviz")],
+                arguments=["-d", os.path.join(PKG, "config", "factory_cell.rviz")],
                 parameters=[config.robot_description, config.robot_description_semantic,
                             config.robot_description_kinematics, config.planning_pipelines,
                             config.joint_limits, {"use_sim_time": True}],

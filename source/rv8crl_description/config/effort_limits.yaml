@@ -5,14 +5,15 @@
 # inertials, worst case over the reachable workspace, times a safety factor. They exist so the arm
 # can hold itself up under gravity in simulation; they are not a claim about the real robot.
 # margin: 2.0 x worst case, floor 10.0 Nm   payload: 0.2 kg at 0.1208 m
-# velocities and accelerations: joint_limits.yaml, scaled by 0.1 and 0.1
+# velocities and accelerations: joint_limits.yaml, scaled by 0.5 and 0.5
+#   scaling basis: conveyor_cell.yaml, pick_place.yaml - the fastest motion any task here commands
 # samples: 20000  seed: 0
 effort:
-  rv8crl_joint_1: 194.5
-  rv8crl_joint_2: 482.5
-  rv8crl_joint_3: 165.6
-  rv8crl_joint_4: 10.2
-  rv8crl_joint_5: 10.4
+  rv8crl_joint_1: 1003.0
+  rv8crl_joint_2: 1479.2
+  rv8crl_joint_3: 566.8
+  rv8crl_joint_4: 45.9
+  rv8crl_joint_5: 44.1
   rv8crl_joint_6: 10.0
 gravity_only_nm:
   rv8crl_joint_1: 0.0

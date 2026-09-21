@@ -48,7 +48,7 @@ move_group: it includes the package's own `launch/rsp.launch.py` and
 `.setup_assistant` and loads the static arm-only `rv8crl.urdf`. The explicit gripper
 URDF in the original `demo.launch.py` only reached `ros2_control_node`.
 
-## After WP-1 (commit introducing `rv8crl_moveit_config/launch/demo.launch.py`)
+## After WP-1 (commit introducing `source/rv8crl_moveit_config/launch/demo.launch.py`)
 
 | Path | Controllers active | `/joint_states` | Original `pick_and_place.py` |
 |---|---|---|---|
@@ -56,7 +56,7 @@ URDF in the original `demo.launch.py` only reached `ros2_control_node`.
 
 ## After WP-4 (`rv8crl_tasks`)
 
-`launch_test rv8crl_tasks/test/test_pick_place_launch.py runs:=20 seed:=0` →
+`launch_test source/rv8crl_tasks/test/test_pick_place_launch.py runs:=20 seed:=0` →
 **20/20 succeeded; cycle time mean 3.59 s, p95 4.32 s** (approach → final home,
 mock hardware, velocity/acceleration scaling 0.5). Fixes that were required, each
 confirmed by a failing run first:

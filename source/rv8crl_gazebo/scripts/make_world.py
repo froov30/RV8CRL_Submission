@@ -50,6 +50,84 @@ def render_link(b):
       </link>"""
 
 
+# ign-gui's own idiom for a plugin that adds behaviour but should not draw a panel: float it at 5x5
+# with no title bar. Docking these instead - which is what a first attempt at this file did - fills the
+# right-hand side of the window with each plugin's help text.
+HIDDEN = """
+      <ignition-gui>
+        <property key="resizable" type="bool">false</property>
+        <property key="width" type="double">5</property>
+        <property key="height" type="double">5</property>
+        <property key="state" type="string">floating</property>
+        <property key="showTitleBar" type="bool">false</property>
+      </ignition-gui>"""
+
+# Plugins with no UI of their own. Without GzSceneManager the 3D view stays empty; without
+# InteractiveViewControl the mouse cannot orbit; without SelectEntities and EntityContextMenuPlugin
+# clicking a model does nothing.
+HIDDEN_PLUGINS = ["EntityContextMenuPlugin", "GzSceneManager", "InteractiveViewControl",
+                  "CameraTracking", "MarkerManager", "SelectEntities", "VisualizationCapabilities"]
+
+
+def anchored(title, width, height, own_x, target_x):
+    return f"""
+      <ignition-gui>
+        <title>{title}</title>
+        <property type="bool" key="showTitleBar">false</property>
+        <property type="bool" key="resizable">false</property>
+        <property type="double" key="height">{height}</property>
+        <property type="double" key="width">{width}</property>
+        <property type="double" key="z">1</property>
+        <property type="string" key="state">floating</property>
+        <anchors target="3D View">
+          <line own="{own_x}" target="{target_x}"/>
+          <line own="bottom" target="bottom"/>
+        </anchors>
+      </ignition-gui>"""
+
+
+def render_gui(cfg):
+    """The GUI layout the cell opens with.
+
+    A world with no <gui> gets Gazebo's default layout and its default camera, which looks down the belt
+    from behind the robot: the tote, the photo eye and the tray slots are all off screen, so every
+    screenshot needs somebody to fly the camera first. The camera pose belongs to the cell description
+    like everything else here, so it is generated from it. Headless runs ignore this block entirely.
+    """
+    pose = " ".join(f"{v:g}" for v in cfg["view"]["camera_pose"])
+    hidden = "".join(f"""
+    <plugin filename="{name}" name="{name}">{HIDDEN}
+    </plugin>""" for name in HIDDEN_PLUGINS)
+    return f"""
+    <gui fullscreen="0">
+      <plugin filename="MinimalScene" name="3D View">
+        <ignition-gui>
+          <title>3D View</title>
+          <property type="bool" key="showTitleBar">false</property>
+          <property type="string" key="state">docked</property>
+        </ignition-gui>
+        <engine>ogre2</engine>
+        <scene>scene</scene>
+        <ambient_light>0.5 0.5 0.5</ambient_light>
+        <background_color>0.75 0.78 0.82</background_color>
+        <camera_pose>{pose}</camera_pose>
+      </plugin>{hidden}
+      <plugin filename="WorldControl" name="World control">{anchored("World control", 121, 72, "left", "left")}
+        <play_pause>true</play_pause>
+        <step>true</step>
+        <start_paused>false</start_paused>
+        <use_event>true</use_event>
+      </plugin>
+      <plugin filename="WorldStats" name="World stats">{anchored("World stats", 290, 110, "right", "right")}
+        <sim_time>true</sim_time>
+        <real_time>true</real_time>
+        <real_time_factor>true</real_time_factor>
+        <iterations>true</iterations>
+      </plugin>
+    </gui>
+"""
+
+
 def build(cfg):
     models = {}
     for b in cellmod.boxes(cfg):
@@ -98,6 +176,7 @@ def build(cfg):
       <specular>0.2 0.2 0.2 1</specular>
       <direction>-0.4 0.3 -0.9</direction>
     </light>
+{render_gui(cfg)}
 {"".join(rendered)}
   </world>
 </sdf>

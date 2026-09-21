@@ -1,11 +1,11 @@
 # Closed-form inverse kinematics for the RV-8CRL
 
-Implemented in `rv8crl_analytic_ik/src/rv8crl_ik.cpp`; this note is the derivation
+Implemented in `source/rv8crl_analytic_ik/src/rv8crl_ik.cpp`; this note is the derivation
 the code follows line by line.
 
 ## 1. Structure the solver relies on
 
-All joint frames in the URDF (`rv8crl_description/urdf/rv8crl_macro.xacro`) have
+All joint frames in the URDF (`source/rv8crl_description/urdf/rv8crl_macro.xacro`) have
 `rpy = 0`, so at `q = 0` every frame is parallel to the base. Writing `T(x,y,z)`
 for a translation and `Rz`, `Ry` for rotations, the chain from `rv8crl_base` to
 the tool is
@@ -118,7 +118,7 @@ limits is discarded; duplicates (e.g. `K = ±L`) are removed.
 
 ## 6. How it is checked
 
-`rv8crl_analytic_ik/test/test_ik.cpp`:
+`source/rv8crl_analytic_ik/test/test_ik.cpp`:
 
 * the Geometry read from the real URDF equals the numbers above;
 * `ik(fk(q))` recovers `q` for 100,000 random in-limit configurations, and every

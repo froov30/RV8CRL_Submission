@@ -5,6 +5,7 @@ log/
 # python
 __pycache__/
 *.pyc
+.pytest_cache/
 # editor
 .vscode/
 # external deps imported by vcs (see rv8crl.repos)
